@@ -41,7 +41,7 @@ export function minimalAppFiles({ templateTarball, upgradersTarball }) {
     dependencies: {
       "@jclaw-labs/content-upgraders": `file:${upgradersTarball}`,
       "@jclaw-labs/musician-site": `file:${templateTarball}`,
-      next: "^15.5.27",
+      next: "^15.5.31",
       react: "^19.0.0",
       "react-dom": "^19.0.0",
     },

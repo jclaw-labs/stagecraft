@@ -23,14 +23,19 @@ import { seedDemoContent } from "./setup/seed.js";
 
 /**
  * Third-party font hosts the editors load from: the theme's Google Fonts
- * <link>, and the Inter stylesheet Puck's own editor CSS `@import`s from
- * rsms.me. The sandboxed runners these specs sometimes run in can't reach
+ * <link>, and the Inter stylesheet Puck's own editor CSS `@import`s
+ * (from cdn.puck.run since Puck 0.24, rsms.me before). The sandboxed runners these specs sometimes run in can't reach
  * them, and a failed `@import` also makes Puck's canvas iframe warn that
  * it couldn't copy the editor stylesheet. So every run answers these
  * hosts with an empty stylesheet: the result doesn't depend on the
  * network, and any failed load that's left is the app's own.
  */
-const THIRD_PARTY_FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "rsms.me"];
+const THIRD_PARTY_FONT_HOSTS = [
+  "fonts.googleapis.com",
+  "fonts.gstatic.com",
+  "cdn.puck.run",
+  "rsms.me",
+];
 
 /**
  * Console warnings the editors are allowed to log, each with the reason

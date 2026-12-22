@@ -24,7 +24,7 @@
     "@stagecraft/queue": "*",
     "@stagecraft/shared": "*",
     "jose": "^6.2.3",
-    "next": "^15.5.27",
+    "next": "^15.5.31",
     "next-auth": "^5.0.0-beta.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
