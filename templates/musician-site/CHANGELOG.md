@@ -21,6 +21,12 @@ finds no new one.
 
 ## Unreleased
 
+- minor: Raise the `next` peer floor to 15.5.31, past the Next.js image
+  optimization RCE (GHSA-2464-fhr4-w9xw) and Server Actions DoS
+  (GHSA-p3m5-59mp-jv5r) advisories.
+- patch: Bump Puck to 0.24.3, zod to 4.6.7 and DOMPurify to 3.5.2 for
+  security advisories in them or their dependencies.
+
 ## 1.0.0-rc.0
 
 - major: First release candidate. The musician-site template as an npm

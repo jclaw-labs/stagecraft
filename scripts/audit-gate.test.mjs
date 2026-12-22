@@ -119,7 +119,7 @@ describe("parseAllowlist", () => {
   it("parses the checked-in allowlist", () => {
     const file = path.join(repoRoot, ".github/audit-allowlist.json");
     const entries = parseAllowlist(JSON.parse(fs.readFileSync(file, "utf8")));
-    expect(entries.map((e) => e.package)).toEqual(["braces", "postcss", "deepmerge-ts"]);
+    expect(entries.map((e) => e.package)).toEqual(["postcss", "deepmerge-ts", "effect"]);
   });
 });
 
