@@ -124,7 +124,9 @@ jobs:
 
   musician-site:
     name: Template (musician-site)
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now 26.04, where Playwright 1.59 can't install
+    # Chromium. Move back once the pinned Playwright supports it.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: templates/musician-site
