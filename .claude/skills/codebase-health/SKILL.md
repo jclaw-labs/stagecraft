@@ -6,8 +6,8 @@ description: Use when running the scheduled codebase health pass in one of my pe
 # Codebase health pass
 
 Look at how a project gets built, not at what it does. Each pass reads the repo's recent
-history, finds the processes that keep costing time, and files the few improvements worth making
-into the project's task queue, where the Steward value-tests them like any other item. A pass
+history, finds the processes that keep costing time, and files the few improvements or
+investigations worth making into the project's task queue, where the Steward value-tests them like any other item. A pass
 writes no code and opens no PR.
 
 The pass measures drift from [principles.md](principles.md), the project standards each
@@ -205,12 +205,22 @@ trigger is a change in the window that added to the problem.
 - **10. Cohesion.** Files both large and often changed, modules that always change together, and
   dead code (knip or similar), growing TODO counts, and stale branches or PRs nobody owns. Cite
   lines, change counts and the PRs that hit the problem.
-- **11. Fresh clone.** Setup steps that fail as written, and dependencies far behind or with
-  advisories.
+- **11. Fresh clone.** Setup steps that fail as written.
 - **12. Lean tests.** From the last month of check logs, total suite time by suite and variant,
   and list suites that never failed, failed only in some variants of a run (flaky), or never
   failed unless their base suite failed (a variant that adds nothing). Count assertions on
   source text and tests of tooling. File the cut, merge or rewrite with the minutes it saves.
+- **13. Dependencies.** Direct dependencies added in the window, libraries that overlap (two date,
+  HTTP or state libraries), ones used at one or two call sites that a short helper or the platform
+  could replace, abandoned or advisory-laden ones, and heavy transitive trees. With no allowlist
+  or ratchet on direct dependencies, propose one (a script comparing the manifest to a committed
+  list). File each removal with its call sites. Then the needed updates, from the package
+  manager's read-only queries (`npm outdated`, `npm audit`, `pip list --outdated`, the resolved
+  Swift or Gradle versions against their latest releases) and the runtime's support dates: any
+  known advisory, an unsupported or end-of-life version, a deprecation warning in check output,
+  or a major version two or more behind. File one issue per dependency or tightly coupled group,
+  with the target version and the breaking changes from its release notes; an advisory says so in
+  the title so the Steward can rate it above `High`.
 
 ### 5. Hold each idea to the Steward's bar
 
@@ -224,6 +234,12 @@ cited; desirable; worth its cost; concrete acceptance criteria. Also drop it whe
   then keywords for issues filed some other way. A match that is still open gets a comment with the new evidence. A match closed as
   not planned stays closed unless the new evidence changes the case, and then the new issue
   links it and says what changed;
+
+**An investigation is a fine finding.** When the cost is real and cited but the fix isn't clear,
+file an investigation instead of guessing at one: title it `Investigate: <problem>`, give it an
+`investigate:` key, and make its acceptance criteria the answer: a comment with the cause, the
+options with their costs and a recommendation, and follow-up issues filed for the chosen fix. It
+still needs the cited harm; only the fix may be open.
 
 File at most five issues a pass, best first. Three strong ones beat five thin ones.
 
@@ -243,7 +259,7 @@ carries:
 - a first line `<!-- codebase-health:<key> -->`, where `<key>` is a short stable slug for the
   idea, such as `check:no-floating-promises` or `refactor:src-api-client`;
 - the problem, with the cited commits, PRs or issues and the measurements;
-- the proposed change and where it runs;
+- the proposed change and where it runs, or for an investigation, the questions to answer;
 - acceptance criteria a worker can verify, and a rough cost;
 - the agent context block from `agent-provenance`.
 

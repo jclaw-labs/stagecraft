@@ -4,6 +4,8 @@ Personal working rules for any AI coding agent acting on my behalf — Cursor, C
 
 **This file is vendored.** It is generated from my `local-config` repo by `bin/sync-project`, so the copy in this repository is a build artifact — an edit here is overwritten by the next sync. Change the source in `local-config` instead. `.claude/toolkit.manifest` records the commit this copy came from.
 
+**Read product guidance first.** Before planning, editing, or running checks, read the repository-root `CLAUDE.md` and `PROJECT.md` when present for product rules, even if your runtime automatically loaded only `AGENTS.md`. Do not replace this file or add an `AGENTS.override.md` just to load product guidance. If neither product file exists, use the repository's other documentation.
+
 **Precedence.** These rules govern process, and on process they are authoritative. They do not override this repository's own guidance about the product itself: where this file and the repo's `CLAUDE.md`, `PROJECT.md`, or an active skill disagree about the domain, the architecture, or what the software is allowed to do, **the repository wins**. Repo docs and skills still govern anything these rules are silent on.
 
 **Codebase principles.** Write code that meets the principles in `.claude/skills/codebase-health/principles.md`. The weekly health pass measures drift from them and files the fixes, so they are listed there once rather than here.
