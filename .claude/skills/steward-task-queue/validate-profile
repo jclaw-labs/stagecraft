@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate a queue-stewardship profile without third-party dependencies."""
 
+from __future__ import annotations
+
 import json
 import re
 import subprocess

@@ -43,8 +43,7 @@ do the job.
 10. **Code that changes together lives together.** Large, often-changed files are split by
     area, and dead code, unused exports and dependencies, TODOs nobody owns, and stale branches
     and PRs are removed.
-11. **A fresh clone just works.** Setup steps run as written, and dependencies stay current and
-    free of known advisories.
+11. **A fresh clone just works.** Setup steps run as written.
 12. **Tests earn their place.** The testbed stays lean: a test that fails any of these is deleted,
     merged or rewritten.
     - It can fail for a real bug: break the code on purpose and it fails.
@@ -60,6 +59,13 @@ do the job.
       1 second or a suite over 30 seconds states its reason.
     - It tests the product. Tests of check tooling stay only where a tooling bug would report a
       broken app as passing.
+13. **Few third-party dependencies.** Each dependency costs updates, advisories, build time and
+    behavior nobody here wrote. Add one only when it does real work that the platform, the
+    standard library or a small in-repo helper can't, and never a second library for a job one
+    already does. Direct dependencies are listed in a committed allowlist or held by a ratchet,
+    so adding one is a deliberate, reviewed edit.
+    The ones kept stay current: no known advisories, no unsupported or end-of-life versions,
+    and no major version so far behind that the upgrade becomes a project of its own.
 
 Something that keeps costing time and fits none of these still counts; the pass files it under
 the closest principle and says why.

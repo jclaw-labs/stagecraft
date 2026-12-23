@@ -250,6 +250,13 @@ the usual comparison, so the fallback ends by itself once jobs run again.
 
 ### 7. Hand off a clean current head
 
+**A session `queue-dispatch` started arms no merge monitor.** Its prompt says so. The Steward
+reconciles the merge, and a live monitor keeps the finished session listed as working, so it holds
+its review slot for hours. That session skips the monitor setup below, makes the same fresh reads,
+clean-head check and handoff writes, reconciles a merge either read finds, and ends with nothing
+running in the background. It never waits for a merge, and section 10's idle monitor doesn't apply
+to it. Every other session follows the rest of this section in full.
+
 Treat an inspectably live merge monitor as a hard precondition for any `Ready to merge` handoff.
 First attempt the product-native PR merge subscription. If native setup is unavailable or fails,
 start one inspectable persistent fallback monitor at the validated profile's
@@ -373,7 +380,7 @@ never stops while idle; it remains on the armed monitor after each refresh.
 
 Before any intentional stop, re-read and reconcile Queue, Claim, exact `Touches`, and required
 issue labels through the profile adapter. Record non-obvious escalation or handoff state, then
-leave the corresponding monitor armed.
+leave the corresponding monitor armed, except in a session `queue-dispatch` started (section 7).
 
 ## One review per fresh worker
 
