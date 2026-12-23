@@ -82,7 +82,8 @@ Canvas mocks are HTML. When the app isn't, these are the places where a web-styl
 - **System UI.** Context menus, sheets, alerts, share sheets and keyboards are system components. Draw them to look like the platform's and don't restyle them with project tokens. Note in the handoff which parts are system-provided.
 - **Icons.** Name the SF Symbol (or the platform's icon) for every icon in the handoff, such as `arrow.up` or `xmark`. On the canvas, draw a stroke SVG of matching size and weight.
 - **Scroll and position.** Lists scroll under floating chrome. Show states that depend on scroll position (a marker offscreen, a top pill visible, back-to-top showing) as separate artboards. In SwiftUI, `LazyVStack` and `List` build rows only near the screen, so a state that depends on an offscreen row needs a scrolled artboard and a scrolled capture.
-- **Simulator capture.** Record motion with `xcrun simctl io <udid> recordVideo`.
+- **Simulator capture.** Record motion with `xcrun simctl io <udid> recordVideo`. Keep the simulator
+  headless: never `open -a Simulator`, and quit Simulator.app if a build opened it.
 - **Haptics and sound.** These can't be mocked. List them in the handoff if the design uses any.
 
 ### Web

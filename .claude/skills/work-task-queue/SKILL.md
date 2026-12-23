@@ -15,10 +15,20 @@ handoffs, and an armed worker monitor are the outputs.
 
 Read and follow these dependencies before touching the tracker:
 
-- [`steward-task-queue`](../steward-task-queue/SKILL.md) for profile resolution, validation,
-  backend access, live-input completeness, and monitoring.
+- `steward-task-queue`'s [references/profile.md](../steward-task-queue/references/profile.md)
+  for profile resolution, validation, and backend access, and its
+  [references/fetch.md](../steward-task-queue/references/fetch.md) for live-input completeness.
+  Don't read the Steward's whole `SKILL.md`. When this skill or one of those files names another of
+  its sections, such as Backend operations, section 9, or section 10's monitoring, read only that
+  section: `awk -v h='<heading>' 'match($0, /^#+ /) { if (p && RLENGTH - 1 <= l) exit; if (!p && $0 ~ "^#+ " h) { p = 1; l = RLENGTH - 1 } } p; END { exit !p }' <file>`,
+  where `<heading>` is the heading's own text, such as `9. ` for section 9 or `Backend operations`;
+  a nonzero exit means no heading matched. Under any profile other than GitHub, also read its
+  section 4 (`4. `) before normalizing. `<steward-task-queue-skill-dir>`, and every path those files
+  call `<skill-dir>` or `<stewardship-skill-dir>`, is the folder holding that `SKILL.md`, one level
+  above `references/`. `claim-task`'s line for standalone users doesn't apply to this role.
 - [`claim-task`](../claim-task/SKILL.md) for eligibility, claim arbitration, Queue transitions,
-  Claim, and file-lock rules.
+  Claim, and file-lock rules. Read its `SKILL.md`, and each file under its `references/` when the
+  `SKILL.md` says to.
 - [`create-pr`](../create-pr/SKILL.md) for committing, pushing, and opening or updating a draft PR.
 - [`stacked-pr-rules`](../stacked-pr-rules/SKILL.md) whenever more than one PR is proposed.
 
@@ -88,6 +98,10 @@ After winning, re-read the issue, activated generation, current default branch, 
 merged changes, owner mappings, exact changed-file lists, and live `Touches`. Confirm the problem
 and acceptance criteria still apply. If another change invalidates the plan, reconcile under
 section 10 rather than implementing against stale assumptions.
+
+When the issue has a comment starting with `<!-- fable-plan -->`, that brief is the plan. Follow
+its settled behavior, file plan, PR split and acceptance checks. Where the code proves the brief
+wrong, say so on the issue and in the PR body rather than departing from it silently.
 
 If stewardship returned an owner with an existing PR through a fresh `Ready` generation because
 review authorship was unrecoverable, preserve its locks and inspect that PR before changing code.
@@ -250,7 +264,8 @@ worktree show.
   that is only in that worktree ends with this session and nobody else can fetch it, so first run
   the brief's `claim-replay` command, and while the Claim still names this session, commit any
   diff and push the worktree's branch; when it names anyone else, stop writing as `claim-task`
-  requires of the holder. Only a person's answer can release that Claim, and `steward-task-queue`
+  requires of the holder. Only a person's answer, or the Steward's `Answered:` comment that a
+  worker never writes, can release that Claim, and `steward-task-queue`
   section 7 exempts it from the two-hour release once the issue says so: post section 10's
   incomplete-handoff record as a comment on the owner issue that starts `Needs a person:` and
   names the pushed branch, its head, what remains, and why each worker stopped. Name the issue in

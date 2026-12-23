@@ -30,7 +30,8 @@ the same time, or tasks get claimed and reviewed twice. Relay steward priorities
 "take #65 next") to the thread rather than acting on them yourself.
 
 **Thread (on the Mac).** Runs the loop below. It is the only place runs are started, reported and
-steered. Each role has one active run at a time; `codex-tick` rejects overlapping runs for that role.
+steered. Each role folder has one active run at a time; `codex-tick` rejects overlapping runs in that
+folder.
 
 ## One-time setup on the Mac
 
@@ -51,7 +52,9 @@ Do `with-codex`'s setup first, including the Python shim, then:
    ```
    The `core.*File=/dev/null` lines matter because Jackson's global git config and ignore file live
    under `~/Documents`, which sandboxed processes cannot read; runs set `GIT_CONFIG_GLOBAL=/dev/null`.
-   One queue per Mac at a time: the script uses whichever clone it finds under each role's folder.
+   One queue per folder: the script uses whichever clone it finds under that folder.
+   For a second run of the same role, set up another folder the same way and point `codex-tick`
+   at it with `CODEX_QUEUE_HOME=<folder>`; each folder holds its own run lock.
 2. **`codex-tick` on PATH and the allow rule.** On a `personal` or `substack` machine, local-config
    links `~/.local/bin/codex-tick` to `codex-tick.sh` beside this file, which runs `with-codex`'s
    `codex-run.sh`. For mycelium-suits on a `personal` machine it also links the repo's
@@ -79,21 +82,45 @@ Do `with-codex`'s setup first, including the Python shim, then:
   argument: `codex-tick worker /path/to/extra.txt`. Use this for steward priorities.
 - **Steer a finished or stopped run** by resuming it with its full context and the same queue
   identity: write the message to a file, then
-  `codex-tick <role> resume <codex-session-uuid> <queue-session-token> <file>`.
+  `codex-tick <role> resume <codex-session-uuid> <queue-session-token> <file>`, with the same
+  `CODEX_QUEUE_HOME` the run started with, since resume runs in that folder's clone.
   Do this when a run stopped on something you or Jackson can fix (a sandbox path, a missing tool,
   a decision), instead of letting the claim go stale. A run can't be interrupted mid-way.
 - **Handoff hold when the sandbox can't run the app.** In a repo whose builds, checks or
   simulator the Codex sandbox can't run (nugget-app's Swift), the worker's one-off instructions
-  tell it to push the draft PR, keep its claim and exit before `Needs review`. The thread then
-  runs the checks the PR lists and, when the change needs screenshots, takes them. A Sonnet low
+  tell it to push the draft PR, keep its claim and exit before `Needs review`, and to record that
+  wait on the owner issue as a comment starting `Verification hold:`, never `Needs a person:`, which
+  is reserved for a question only a person can answer and holds the issue from review. A worker
+  never opens a comment with `Answered:` either, since only the Steward writes that. The thread then
+  runs the checks the PR lists and, when the change needs screenshots, takes them with the
+  simulator headless: `xcrun simctl` only, never `open -a Simulator` or anything that brings
+  Simulator.app to the front, and quit it if a build opened it, because a window over Jackson's
+  screen interrupts him. A Sonnet low
   subagent opens each one beside the base's and writes its one-line note; the thread fixes
   anything it flags. Only then resume the run with "hand off to Needs review". A change with no
   visual delta says `No screenshots — <reason>` and isn't held for screenshots.
 - **Pause** by not scheduling the next run; say so in the thread. **Stop** by stopping the pending
   timers with TaskStop.
-- **Stale role lock:** `codex-tick` removes its `~/.codex-queue-<role>/run.lock` on normal exit.
-  After a hard crash, verify no run for that role is still active before removing the lock and
-  starting another one.
+- **Waiting on a run:** wait on the PID of the `codex-tick` you started in the background, with
+  `while kill -0 <pid> 2>/dev/null; do sleep 30; done`, then read its output. That wait ends however
+  the run ends, a hard crash included, and `run already active` in the output means your run never
+  started. Without that PID, wait on the folder's lock: `codex-tick` holds `<folder>/run.lock` until
+  it exits, so first check the lock exists, then loop while `[ -d <folder>/run.lock ]`. A crash that
+  skips the exit trap leaves the lock in place, so once `<folder>/logs` has stopped growing for 30
+  minutes, stop waiting and follow **Stale role lock**. The lock also clears early when only
+  `codex-tick` is signalled while its `codex-run` child keeps going. Never wait on
+  `pgrep -f codex-tick` or `pgrep -f codex-run`: the pattern matches your own shell's command line,
+  so the loop never ends.
+- **A clone left dirty:** a run that died mid-task leaves uncommitted edits. A new run (not a
+  resume) holds the folder's run lock, so it saves them to `<folder>/salvage/<branch>-<UTC>.patch`,
+  resets the clone and carries on, printing the patch path. It leaves the clone alone while the
+  clone's `codex-run.lock` is held, and when the patch can't be written; then no run starts, every
+  later tick refuses the same way, and the thread tells Jackson instead of scheduling more runs. When `codex-tick` prints a
+  patch path, the thread mentions it on the owner issue if its branch matches that issue.
+- **Stale role lock:** `codex-tick` removes its `<folder>/run.lock` (by default
+  `~/.codex-queue-<role>/run.lock`) on normal exit. After a hard crash, verify no run in that
+  folder is still active before removing the lock and
+  starting another one, since the next run resets a dirty clone once both locks are free.
 - **Watch Claude tokens:** read run summaries and only the specific log lines you need; logs are
   large.
 - **Stale run lock:** `codex-run` also holds `<git-dir>/codex-run.lock` in the clone; see

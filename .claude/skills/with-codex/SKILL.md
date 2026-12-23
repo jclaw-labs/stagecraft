@@ -22,6 +22,13 @@ Check each item; do the ones you can and ask Jackson for the rest in one message
 1. **CCR gateway** is listening on `127.0.0.1:3456` (`nc -z 127.0.0.1 3456`); if not, Jackson runs
    `ccr start`. The CCR profile named `Codex` must exist (`ccr Codex -- --version` prints a version).
 2. **Codex CLI** is installed (`codex --version`); if not, Jackson runs `npm install -g @openai/codex`.
+   CCR needs Node.js 20 or newer. `codex-run` keeps a compatible Node on its effective PATH,
+   otherwise selects the newest installed nvm version (honoring `NVM_DIR`), then checks
+   Homebrew's Apple Silicon and Intel paths. CCR only runs under the Node major it was installed
+   with, so a compatible Node beside `ccr` wins over the others. If `ccr` is missing from PATH or
+   sits beside an older Node, `codex-run` selects the newest nvm Node 20+ bin that also contains
+   `ccr`. A missing compatible Node or CCR stops the run
+   before gateway checks, locks or logs, with instructions to fix the missing dependency.
 3. **Python shim**, if the task runs Python 3.10+ scripts such as the queue or provenance tools:
    macOS ships 3.9.
    `mkdir -p ~/.codex-queue-bin && ln -sf /opt/homebrew/bin/python3.13 ~/.codex-queue-bin/python3`
@@ -63,7 +70,8 @@ Check each item; do the ones you can and ask Jackson for the rest in one message
    time; the script refuses an overlapping one.
 
 `codex-run` makes the checkout's git dirs writable in the sandbox, including a worktree's common
-dir, and swaps in a minimal git config when the global one lives where the sandbox can't read.
+dir, and `~/.local/state/deep-review`, where `deep-review-orchestrate` keeps its round records.
+It swaps in a minimal git config when the global one lives where the sandbox can't read.
 Optional environment: `CODEX_RUN_MODEL` (default `gpt-6.1-sol`), `CODEX_RUN_LOG_DIR` (default
 `~/.codex-runs/logs`), `CODEX_RUN_WRITABLE_ROOTS` (colon-separated extra writable paths, such as a
 tool cache).

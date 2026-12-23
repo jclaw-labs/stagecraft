@@ -17,93 +17,12 @@ schedules the next tick only after the current one completes.
 
 ## Ordered workflow
 
-### 1. Resolve and validate the profile
-
-Derive `<skill-dir>` from the path used to read `SKILL.md`; do not assume the current
-working directory.
-
-Use the profile path selected by the user. Otherwise resolve it with the sibling resolver, run
-from the repository being stewarded:
-
-```bash
-profile="$(<skill-dir>/resolve-profile --output "$(mktemp)")"
-```
-
-It reads the `origin` remote as `owner/repository` (pass `--repository owner/repository` to
-override) and prefers `profiles/<owner>--<repository>.json` beside this file. With no
-repository-specific profile it instantiates the owner-wide `profiles/owners/<owner>.json` for
-that repository, so every `jclaw-labs` repository resolves to GitHub Issues without a file of
-its own. An owner-wide profile is a template and fails validation until it is resolved.
-
-Run the sibling validator by that explicit path before any tracker read:
-
-```bash
-<skill-dir>/validate-profile "$profile"
-```
-
-Stop before tracker access if resolution or validation fails. Report the profile path and
-validation error; do not infer missing mappings or capabilities. Before accepting a profile,
-the validator also runs the sibling dependency-free schema checker. That checker implements
-and audits every assertion keyword used by this bundled schema, including `oneOf` and
-`additionalProperties`; it is not a general-purpose Draft 2020-12 implementation.
-
-#### Cursor Cloud GitHub credential
-
-In Cursor Cloud, disable shell tracing before expanding
-`GH_JCLAW_LABS_ISSUE_TOKEN`, then guard each GitHub tracker request without terminating
-independent work:
-
-```bash
-set +x
-api_version="$(jq -er '.tracker.api_version' "$profile")"
-github_queue_api() {
-  set +x
-  if [ -z "${GH_JCLAW_LABS_ISSUE_TOKEN:-}" ]; then
-    printf '%s\n' 'github_queue_api: GH_JCLAW_LABS_ISSUE_TOKEN is required for GitHub queue traffic' >&2
-    return 64
-  fi
-  GH_TOKEN="$GH_JCLAW_LABS_ISSUE_TOKEN" gh api -H "X-GitHub-Api-Version: $api_version" "$@"
-}
-```
-
-The helper derives the API version from the validated profile and is the executable form of
-`GH_TOKEN="$GH_JCLAW_LABS_ISSUE_TOKEN" gh api -H "X-GitHub-Api-Version: $api_version" ...`. Route
-every Cursor Cloud GitHub queue read and write through `github_queue_api`; this includes
-every GitHub queue API read and write. Cursor Cloud agents must not invoke provider operations such as
-`list_issue_fields` or `list_issues`, because those provider tools cannot inherit this
-command-scoped shell credential. Never print, trace, or persist the secret. If the secret is
-missing, stop issue-side GitHub traffic for this tick; do not fall back to ambient `gh`
-authentication, `GITHUB_TOKEN`, or another credential. Report the issue capability gap, continue
-independent Git and PR probes, and recheck at the next stewardship tick. Classify a rejected
-operation by the capability and throttle rules under Backend operations rather than treating every
-`403` as loss of every queue capability.
-
-This is only for GitHub queue traffic; local agents keep their existing authentication, and the
-secret does not apply to Linear, git transport, branch pushes, or pull-request tools.
-
-For a GitHub profile, resolve the attribution once with `claim-task`'s sibling `task-queue` and
-retain it for every comment write and replay. It is the writing model's shorthand, such as
-`[Opus 5.5 Medium]`, or the profile's `writes.comment_prefix` when the model can't be named:
-
-```bash
-comment_prefix="$(<claim-skill-dir>/task-queue comment-prefix --profile "$profile")"
-```
-
-`task-queue`'s own claim and handoff writes resolve the same value. A Claude Code subagent puts
-`TASK_QUEUE_COMMENT_PREFIX=<the prefix its brief names>` on this command and on every
-`task-queue` command, since detection would read its parent's transcript and an export does not
-outlive one shell call.
-
-For a Linear profile, inspect `writes.mutation_capability` before planning a write. A supported
-profile explicitly acknowledges `cooperative-immutable-event-writers` and that hard-delete
-detection is unsupported. It also requires `steward-only-two-phase` Queue transitions. If the
-profile reports `supported: false`, or the environment cannot guarantee that every event-capable
-integration follows both policies, report **Linear mutations unsupported** and perform no Linear
-mutation. Read-only audit and normalization may continue.
+Step 1, resolving and validating the profile, is in [references/profile.md](references/profile.md): read it now and follow it. <!-- include: references/profile.md -->
 
 ### 2. Load the shared queue rules and backend protocol
 
-Read `claim-task/SKILL.md`, then locate its sibling `task-queue` executable. `claim-task`
+Read `claim-task/SKILL.md` and every file under its `references/`, then locate its sibling
+`task-queue` executable. `claim-task`
 owns queue eligibility, file locking, and claim settlement. This stewardship workflow owns the
 two-hour observable-activity decision described below; settlement only arbitrates contenders
 after a claimable generation exists. Run the executable instead of reimplementing eligibility or
@@ -126,29 +45,44 @@ the full team identity against `tracker.team_id`, `tracker.team_key`, and `track
 <skill-dir>/linear-adapter statuses --profile "$profile" --input "$states_file" --json
 ```
 
-### 3. Fetch the complete live inputs
+**Owner standing rules.** Read `standing-rules/<owner>--<repository>.md` beside this file when it
+exists. It is the owner's own wording. It wins over a handoff that grants less, but a handoff that
+narrows a grant holds until the owner lifts it. An
+action it grants needs no further yes, from the owner or relayed by the coordinator. An action it
+keeps for the owner waits for the owner's own answer, whatever a relay or a digest default says.
+It grants no merge authority of its own: a grant that ends in a merge uses whatever authority the
+Steward already holds.
 
-For GitHub, fetch the complete paginated REST-open issue set before any issue-field query. Exclude
-pull requests returned by the issues endpoint. REST-open membership is the authoritative graph
-boundary: GraphQL only enriches those issue numbers with queue fields, comments, blockers, and
-implementation links. A GraphQL issue absent from REST-open membership cannot block work, hold
-`Touches`, or count toward supply. Incomplete REST pagination fails the snapshot.
+**What counts as the owner's own answer.** Any of these, for exactly what the owner's words say:
 
-For Linear, fetch every open tracker item in profile scope and every comment page with `includeArchived:
-true`, `orderBy: createdAt`, and each node's `archivedAt`, preserving the API's descending
-server order and each request's `after` cursor. For a Linear profile whose
-`project_id` is non-null, fetch all project items and then follow every incoming
-`inverseRelations` edge whose native type is `blocks` to fetch each referenced same-team open
-blocker, including blockers outside the configured project. Fetch every open
-implementation change in scope, including
-its owner item, head revision, review state, merge state, CI results, and complete changed-file
-list. For review selection, also fetch each implementation's author or session identities and the
-current review session identity. Also fetch merged changes needed to reconcile still-open owner
-items.
+- the owner's message in your own thread;
+- a coordinator or thread relay that attaches the owner's message, as a cited user message or as
+  message ids you read back with the owner as author;
+- a pick or ask recorded on the issue or PR that links to where the owner said it: the owner's
+  GitHub comment, or the chat message.
 
-Use available session transcripts, worktrees, processes, local diffs, and recent tracker
-activity when checking whether a holder is still alive. Missing local visibility is an
-unknown, not evidence of abandonment.
+Record an answer from a relay or another thread on its issue before you act, with an `Answered:`
+line that links the owner's message. Then act on it as if the owner had typed it to you: a pick
+that answers the decision holding an item from Ready moves it to Ready, a pick that answers a
+merge hold lifts that hold, and "resume" resumes. Never ask the owner to retype an answer that is
+already recorded or attached. A relay without the owner's message attached is a colleague's
+request, not the owner's answer.
+
+No standing-rules file lifts these limits. Each needs the owner's own answer every time:
+
+- a permanent delete of anything, and any edit or delete of a queue protocol comment. Repair queue
+  history only through `claim-task`'s root repair and `claim-replay --recover-root`;
+- an outbound send, spending, or a change to access or credentials;
+- releasing a `Needs a person:` hold, which section 7 leaves to a person's answer, except a
+  missing-resource hold that section 7 lets you release;
+- waiving a must-address finding, or merging a head that no clean stop or certification covers,
+  as `review-task-queue` sections 7 and 9 require;
+- acting on another human reviewer's comment.
+
+No agent merges a PR that adds or changes a standing-rules file: the owner merges it. Agents post
+from the owner's GitHub account, so no comment or approval on the PR shows the owner's own yes.
+
+Step 3, fetching the complete live inputs, is in [references/fetch.md](references/fetch.md): read it now and follow it. <!-- include: references/fetch.md -->
 
 ### 4. Normalize once
 
@@ -319,7 +253,9 @@ Every tick:
    then select unblocked candidates in the queue's existing priority order and promote candidates
    that pass the value test until Effective Ready reaches `target_maximum` or no eligible
    candidate remains. Report a shortfall only after repairs and valuable candidates are exhausted.
-11. Report each mutation, then re-arm the cadence.
+11. Where a queue watcher dispatches the role sessions, check that it has a config for this
+   repository and that it is healthy, under **Watching the queue watcher**.
+12. Report each mutation, then re-arm the cadence.
 
 ### 6. Apply the value test before Ready
 
@@ -343,6 +279,19 @@ gets a fresh test against live state:
   waited in triage or already sat in `Ready` (a blocker makes an item ineligible without changing
   its Queue). The blocker's change may have fixed it, made it a duplicate, or changed what it
   should ask for, so test it before it counts toward Effective Ready.
+
+An item that passes on new triage is also rated under **Fable planning pass**, and a flagged one
+waits there before `Ready`.
+
+**Priority.** Set Priority on every item that passes, using this order:
+
+1. `Urgent` is only for an urgent bug or an item with a deadline Jackson gave.
+2. `High` goes to every item labeled `codebase-health`. Triage those on the tick they appear,
+   before other `Triage` items.
+3. Everything else is rated `Medium` or `Low`.
+
+Apply the same order when you recheck an item already in `Ready`, and correct any item whose
+Priority breaks it.
 
 An item that fails gets one of three outcomes, never a silent `Ready`:
 
@@ -381,13 +330,29 @@ fresh `Ready` generation. An issue-owned PR, corroborated branch or worktree, or
 diff is implementation evidence. Never move directly from one held generation to another and
 never invent authority. `task-queue settle` arbitrates claims; it does not decide inactivity.
 
+A `queue-dispatch` comment carrying `<!-- queue-dispatch:session-ended:<session> -->`, posted
+after the Claim was set and naming the session the Claim names, is proof that the holder has been
+stopped: release that Claim on the tick that sees it, through the same fresh generation as above,
+without waiting two hours.
+
 A Claim whose owner issue carries a `Needs a person:` comment that no person has answered is
 exempt from this release, whatever its activity: only a person's answer can release it. Keep its
 Claim and locks, and name the issue in every report until a person answers. Once a person answers,
 release the held visit to the generation their answer names (`Ready` for remaining work, `Needs
-review`, or closed), not by the evidence rule above. Release it on the tick that sees the answer,
+review`, or closed), not by the evidence rule above. When the answer came in a thread rather than
+on the issue, first post a comment on the owner issue whose first line is `Answered: <one-line
+summary> (Jackson, in thread)`; `queue-dispatch` treats that comment as the answer, and no other
+agent comment or queue marker releases its hold. Release it on the tick that sees the answer,
 even though the answer is itself fresh activity. This is the one rule for such a Claim; the role
 skills and `claim-task` point here.
+
+One exception: you may release a hold that waits only on a missing resource, not a decision, when
+the owner standing rules already say who provides it. For example, a worker couldn't run the live
+benchmark, and the standing rules have reviewers run it. Post a comment on the owner issue whose first line is
+`<prefix> Released: <one-line reason naming the rule and who provides the resource> (Steward)`,
+with your agent prefix, then release the held visit as above. `queue-dispatch` treats that line as
+the answer. Never use it for a hold that asks Jackson to choose, approve, verify or waive anything,
+for a hold Jackson asked for, or when you are unsure which kind it is: those wait for his own words.
 
 For Linear settlement, use `<skill-dir>/linear-adapter event` to render a `claim` event with an
 empty value for the active held generation and pass its `.input` unchanged to `commentCreate`.
@@ -409,6 +374,15 @@ Everything from `In progress` through `Ready to merge` holds its touched files. 
 - A merged change closes its owner item and releases its locks.
 - `Ready to merge` has an implementation change and a final review of the exact current head.
   Its marker's `Tier:` line fits the diff under `deep-review-orchestrate`'s **Review tiers**.
+- Before merging a `Ready to merge` PR, its reviewed head contains current main: run
+  `<skill-dir>/merge-check <checkout> <head-sha> [<remote>/<trunk>]` with the full head SHA (it
+  fetches the base, `origin/main` by default, and runs `git merge-base --is-ancestor <base>
+  <head>`; exit 0 contains, 3 behind). Any other exit, such as 2 for a base it couldn't fetch or a
+  head it couldn't find, is not a pass: don't merge, fix the checkout or name the trunk, and rerun.
+  A clean review of a head that predates main can still break main without a conflict. When it is
+  behind, don't merge yet: either merge the head into current main in a throwaway worktree and run
+  the PR's affected suites there, merging only if they pass, or return the item for a catch-up
+  merge and a review of the new head. Say which path you took in the merge comment.
 
 The steward may set a review's tier by posting `Review tier: <glance|light|full> (<reason>)` on the
 owner issue, before the claim or during it. Raise a tier that doesn't fit; lower one only on
@@ -486,7 +460,8 @@ no-change ticks concise, but always include all three supply counts and integrit
 Re-arm only after the tick, writes, and report complete. Prefer a product-native recurring
 monitor. Otherwise use an inspectable persistent terminal sleeper. Use the profile's
 `cadence_minutes.steward`; never schedule a successor before the current tick finishes. In a
-Claude project, run the daily review under **Tidying project threads** before re-arming.
+Claude project, run the daily review under **Tidying project threads** and post the
+**Daily decision digest** before re-arming.
 
 **A context-limited steward starts no tick.** A tick needs room for a full audit, its repairs and
 writes, and the report. When the steward lacks that room, or shows a signal under **Replacing a
@@ -593,6 +568,196 @@ Remote Control thread). Give each thread's title and link, the action, and the e
 Send nothing when the list is empty, and don't list again a thread the coordinator kept open unless
 its state has changed since. The coordinator rechecks each entry before acting and brings stale
 waits back to Jackson. The steward sends the list only to the coordinator, never to Jackson.
+
+## Daily decision digest
+
+This section applies only when the steward runs as a thread in a Claude project. It gathers every
+queue decision that waits on Jackson into one post a day, so no single question stalls work.
+
+**When.** On the first tick after 16:00 UTC each day, after the report and before re-arming. A
+context-limited steward skips it along with the tick, and the next steward posts it.
+
+**What goes in.** Every open decision from the live tracker and threads: unanswered `Needs a
+person:` holds, deferred findings from capped reviews, Triage items that need a product call, and
+questions threads raised. Leave out anything the owner standing rules already let you do: do it.
+
+**Each item** gives the issue or PR link, the question in one sentence, your recommended default
+with a one-line reason, and a deadline: the next digest, 24 hours later. Mark each item the
+standing rules keep for Jackson, every item under the limits in section 2, and every `Needs a
+person:` hold as `waits for you`, with no default deadline. Number the items so
+Jackson can answer `3: no` in a line. A letter or "yes" answers the item: record it and act, as
+section 2 says for the owner's own answer, without asking for a separate "queue N". Post the digest in your own thread and send nothing when
+there is no decision. Don't post the same question elsewhere while it is in the digest.
+
+**At the deadline.** On the first tick after an item's deadline with no answer from Jackson, apply
+its default only when the owner standing rules allow digest defaults; otherwise carry it to the
+next digest. Record an applied default on its issue or PR with a comment whose first line is
+`<prefix> Default applied: <default> (no answer by <deadline>)`, with your agent prefix, so
+`queue-dispatch` never reads it as a person's comment. Never write it as an `Answered:` line,
+which records a person's answer. A `waits for you` item never takes a default and stays in each
+digest until Jackson answers. Report each applied default in that tick's report and in the next
+digest's opening line.
+
+## Fable planning pass
+
+Where the watcher's config has a `planner` role, a few hard items get one Fable planning session
+before any worker starts. The watcher alone starts it and holds the limits (one run per issue,
+the weekly budget, 30 minutes); the steward only rates and holds. Skip this section when
+`queue-dispatch status` shows no planner role or prints `Fable lever off`.
+
+**Rate.** On every new-triage pass of section 6's value test, rate the item from the issue and
+the files it should touch. Ask the review tier's three questions (risk, commitment, complexity)
+of the issue, plus two more: will the change be large, and is the behavior settled or will the
+worker have to make product choices? Flag the item when the change looks large, when complexity
+and commitment are both high, or when it has failed once already (returned to `Ready`, a PR
+closed unmerged, or reopened). Do not flag review follow-ups. Flag by posting
+`<prefix> Fable plan: yes (<reason>)` on the issue, the line starting with your agent prefix so
+the watcher can tell it from Jackson's word. Jackson's own `Fable plan: yes` or `Fable plan: no`
+wins over yours; never post over it, and never post a second flag on an issue that has one.
+
+**Hold.** A flagged item that passed the value test stays out of `Ready` until the issue shows
+one of the watcher's answers, then moves as any other item does:
+
+- a comment starting with `<!-- fable-plan -->`: the brief. `Needs input: yes` on its second
+  line sends the item to `Waiting for input` with the brief's question; otherwise it goes to
+  `Ready`. Triage any issues the brief filed as a split like other new items.
+- `queue-dispatch: Fable plan trial: control`, `Fable plan skipped` or `Fable plan stopped`: it
+  goes to `Ready` without a plan.
+- no answer 24 hours after the flag: move it to `Ready` and report the silent watcher.
+
+`queue-dispatch: Fable plan started` means a session is running; keep holding.
+
+**Tripwire.** Once a tick run `queue-dispatch fable`. Run `queue-dispatch fable off "<reason>"`
+and tell Jackson when it prints `TRIPWIRE` (the planner passed 10% of the week's Claude usage)
+or when the watcher log has an `ALERT … ran on Fable … outside the planner role` line. Only
+Jackson's word turns it back on (`queue-dispatch fable on`). With the lever off, flag nothing
+and release held items to `Ready`.
+
+**Trial.** The watcher plans every other one of the first 12 flagged items and marks the rest as
+control. Treat both arms alike after release. When `queue-dispatch fable` shows 12 of 12
+enrolled, run `queue-dispatch fable trial` once a day and report its verdict line to Jackson
+when it stops saying `in progress`. Add what the report can't see: defects later blamed on a
+trial item's PR. Keeping or dropping the lever is his call.
+
+## Watching the queue watcher
+
+Where a `queue-dispatch` watcher starts the worker and reviewer sessions (local-config's
+`bin/queue-dispatch`, run by launchd every five minutes), the steward checks its health once a
+tick. Keep it cheap: read only the watcher's log tail and its status, never session transcripts.
+Where you read them depends on where you run:
+
+- **On the Mac**, or through a session running there: the tail of
+  `~/Library/Logs/queue-dispatch.log` (about the last 200 lines, some eight hours) and
+  `queue-dispatch status`.
+- **From the cloud**: the repository's health issue, a closed issue titled `queue-dispatch health`
+  that the watcher rewrites about every 15 minutes while the Mac is awake, and at once after an
+  `ALERT` for one of this repository's roles. Find it with `gh api -X GET search/issues -f
+  q='repo:OWNER/REPO is:issue in:title "queue-dispatch health"'`, taking the lowest-numbered issue
+  whose title matches exactly, and read it with `gh api repos/OWNER/REPO/issues/N --jq .body`. Its
+  `## status` block is `queue-dispatch status` for this repository plus a `failures:` line with
+  each role's streak, and its log tail holds the last 200 or so lines that name one of this
+  repository's roles or no role at all. Read both exactly as the log and `status` below, as of its
+  `published_at:` line. It isn't queue work: leave it closed, with no Queue fields and no comments.
+  Don't connect to the Mac over Remote Control for this check.
+
+A steward that can read neither says so in its tick report rather than skipping the check
+silently.
+
+Line timestamps and `published_at:` are UTC. The reset times inside usage-limit lines and in
+`status` are local time.
+
+**From the cloud, first check the health issue is fresh.** A `published_at:` more than 30 minutes
+old means the watcher hasn't run or couldn't publish since then: the Mac is asleep, off or
+offline, or the watcher is down, and from the cloud you can't tell which. The Mac sleeps by
+design, so a stale issue alone is not a fault. Report it, naming the `published_at:` time, only
+alongside the cloud symptom below (eligible work waiting 30 minutes with no claim). Otherwise
+judge the issue's lines as history as of `published_at:` and say nothing about them unless a
+fault below was still current then.
+
+**First confirm the watcher has a config for this repository, and a clone Claude Code trusts.** The watcher reads one JSON file
+per repository from `~/.config/queue-dispatch/` and ignores any repository without one, so a
+healthy log can sit beside a queue nobody dispatches. Check it the way you can:
+
+- **On the Mac**, or through a session running there: `queue-dispatch status --repo OWNER/REPO`
+  with the profile's repository. It exits 3 and prints `no dispatcher config for` when no file
+  names it; otherwise it prints one line per role, as `<name> (OWNER/REPO): enabled, max N`. A
+  role that is `disabled` or `max 0` was throttled on purpose: mention it, but don't call it a
+  fault. It exits 4 and prints an `untrusted:` line when Claude Code has no trust recorded for the
+  clone or a folder above it, so `claude --bg` will refuse to start there; report that line, whose
+  command Jackson runs himself. Never accept or record trust on his behalf, by any route. A
+  `trust: unknown` line means it couldn't read Claude Code's config, so trust wasn't checked: say so.
+- **From the cloud**, the health issue's status block answers the same way: its role lines, an
+  `untrusted:` line or a `trust: unknown` line mean what they do above. No health issue means no
+  config names this repository, its file sets `"publish_health": false`, or the Mac runs a copy of
+  `queue-dispatch` from before publishing (rerun the README's `install` line); say which are
+  possible. Then, and while the issue is stale, infer it from the tracker: an item that is
+  Effective Ready (or claimable in `Needs review`) and has had no claim for 30 minutes, six
+  watcher passes, while no other item in this repository holds a live claim for that role, so no
+  busy slot explains the wait. Before reporting, rule out the causes the tracker shows: a cooldown
+  after an earlier launch (a `queue-dispatch:` comment or a released claim on that issue within
+  two hours) or an unanswered `Needs a person:` note. What is left means the watcher is down, has
+  no config for this repository, has that role off, or can't start sessions in an untrusted
+  clone, and from the cloud you can't tell which, so say so rather than picking one.
+
+**A missing config, on the Mac: add it.** When `status` exits 3 and you are on the Mac or have a
+session running there, add the repository yourself, once:
+
+1. Copy `launchd/queue-dispatch.example.json` to `~/.config/queue-dispatch/REPO.json`, with
+   `repository` set to `OWNER/REPO` and `repo_dir` to `~/src/queue-dispatch/REPO`. Never overwrite
+   an existing file there, and change no other repository's file.
+2. The example has no `worker` role, so a copy dispatches reviews only. Copy the `worker` role from
+   another repository's file in `~/.config/queue-dispatch/` and adapt its prompt to this
+   repository: its own `CODEX_QUEUE_HOME` names (`~/.codex-queue-worker-REPO` and `-b`, never
+   another repository's), the checks this repository runs, and nothing specific to the other one.
+   Set up each of those homes as codex-queue's one-time setup describes (a clone with its git dir
+   outside the work tree); `codex-tick` refuses a home that is missing.
+3. `git clone https://github.com/OWNER/REPO.git ~/src/queue-dispatch/REPO`, which the one-time
+   trust on `~/src/queue-dispatch` covers.
+4. Run `queue-dispatch status --repo OWNER/REPO` again and report its output and the roles you
+   added. An `untrusted:` line goes to Jackson as above.
+
+**Otherwise report it.** From the cloud, report a missing config, or the cloud symptom, once per
+tick until it clears, naming the waiting issues and giving the setup above (the per-repository
+block under "Queue sessions on demand" in local-config's `README.md`), since the file lives on
+Jackson's Mac.
+
+Look for:
+
+- **The watcher is down**: on the Mac, the newest timestamped line is more than ten minutes old,
+  or the tail ends in a traceback rather than a timestamped line. From the cloud, only a stale
+  `published_at:` shows it: the watcher publishes at the end of a pass that finished, so a pass
+  that crashes publishes nothing, and a repository whose roles are all disabled writes no lines
+  while its issue stays fresh.
+- **A slot held by a session that isn't working**: a `stop <id> failed` line (the watcher alerts
+  `could not stop session` once for a session it judged stuck), or a session that
+  `queue-dispatch status` still lists whose issue shows no tracker or PR activity for the two
+  hours section 7 uses. A `stuck (…); stopping` line followed by no failure means the watcher
+  stopped that session itself; it also comments on the issue unless a `comment on #n failed` line
+  follows.
+- **A session that ended without effect**: a `#n session <id> ended` or `#n session <id> done;
+  stopping` line where #n shows no Claim, comment or handoff since that session's `started session
+  <id> for #n` line and still sits in the Queue it was launched from. A session that finds its item
+  no longer eligible ends this way by design, so report it only when the issue is still eligible
+  for that role or the same issue has ended this way before.
+- **A usage-limit pause**: `queue-dispatch status` printing `paused at the usage limit until …`.
+  A `~/.queue-dispatch/limit_until` file whose time has passed is history, not a pause. Name the
+  reset time. Claims the limited session left follow section 7 unchanged; the watcher's
+  "claim is orphaned" comment on the issue is evidence the session is gone, not a reason to wait.
+- **A relaunch loop**: the same issue started three or more times in the tail without its Queue
+  moving.
+- **A launch on an ineligible item**: a `started session <id> for #n` line where #n was not in the
+  role's selectable Queue when that line was written (`Ready` for a worker, `Needs review` for a
+  reviewer), read from the issue's history. Its state now proves nothing, since a claim moves it.
+- **Failing checks**: a role whose newest line is `FAILED`, or whose `~/.queue-dispatch/<role>/failures`
+  holds 3 or more. A `FAILED` line followed by a non-`FAILED` line for that role has recovered,
+  and the watcher writes `checks are working again` only after a run of three. Other `ALERT`
+  lines (a question for you, waiting for input, a stopped or unstoppable session, a usage limit) are not failures; they
+  belong to the bullets above.
+
+Report to the coordinator (or to the user where there is no coordinator) only when one of these
+is current, naming the issue, the session ID and the log lines. Say nothing on a healthy tick.
+The watcher's own notifications go to the person; this check exists so a fault is caught even
+when nobody is looking at them.
 
 ## Backend operations
 

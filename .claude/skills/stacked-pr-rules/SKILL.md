@@ -71,7 +71,13 @@ A child's green suite is landing proof only when its parent contains the pinned 
 5. Run the relevant checks in `<landing-wt>`, not only on the child branch. If a PR changes tests or fixtures for overlapping behavior, make a positive-control mutation in `<landing-wt>` and prove the intended test fails under the mutation before restoring it.
 6. Remove it with `git worktree remove --force <landing-wt>`. A failed integration check means the stack needs a landing-safe split or an explicitly approved refresh; it is not a reason to force-push reviewed branches as the first response.
 
+## Changing a PR that has children
+
+Follow [`pr-stack-content`](../pr-stack-content/SKILL.md): leave the children in place and add restack notes where the change reaches them.
+
 ## Reviewer navigation
+
+
 
 Every PR description in a multi-PR result carries exactly one stack navigation section. It shows the same stack in every PR in the chain, linking every PR and what each one sits on (a generator may fold rows away from the PR being viewed into one), and marks the PR being viewed; linking only the immediate parent or child is not enough. Where the repo has a generator for it, use that when the stack is opened and again after anything that reshapes it, rather than writing it by hand. Where it has none, keep the hand-written section in step across every PR whenever the stack is created, reordered, split, replaced, or reduced, and migrate an existing stack section rather than appending a second one, preserving unrelated human-authored content. Do not add a hand-kept `## Change set` table alongside a generated section; a second navigation section has to be rewritten in every description each time the stack changes shape, and those rewrites are what clobber human-authored bodies.
 

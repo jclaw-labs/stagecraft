@@ -29,7 +29,7 @@ another human reviewer.
   addressing pass only after establishing that its owner stopped. A self-review
   is not a fresh review.
 - Include any unposted rounds from the handoff and
-  `<git-common-dir>/deep-review/<PR>-run*` when numbering. Advance the number once
+  `~/.local/state/deep-review/<owner>-<repo>/<PR>-run*` when numbering. Advance the number once
   per review-and-address round, even if nothing posts. Never reset the round
   budget on resume.
 - Set the round cap once, from the PR as it stands before round 1: two rounds when
@@ -173,8 +173,10 @@ a fresh assessment subagent, and never set a lower tier than before.
 Write each marker or response once to its own `/tmp/<kind>-<PR>-run<N>-<sha>.md`
 file; never overwrite another session's file. Post with the skills' marker check
 and `gh pr comment … --body-file …` command, then read it back. A deterministic hook denial ends comment writes for that round, after the one retry a denial names; don't retry through another tool. Continue
-addressing, retain both records under the common Git directory's
-`deep-review/<PR>-run<N>-{review,response}.md`, and pass their paths to later
+addressing, retain both records as
+`~/.local/state/deep-review/<owner>-<repo>/<PR>-run<N>-{review,response}.md`, outside the repo
+and its `.git` directory, since writes under `.git` stop a background session on a permission
+prompt nobody can answer; pass their paths to later
 reviewers and the final handoff. A cloud handoff must include the records
 themselves because its checkout is temporary.
 
