@@ -6,6 +6,8 @@ Personal working rules for any AI coding agent acting on my behalf — Cursor, C
 
 **Precedence.** These rules govern process, and on process they are authoritative. They do not override this repository's own guidance about the product itself: where this file and the repo's `CLAUDE.md`, `PROJECT.md`, or an active skill disagree about the domain, the architecture, or what the software is allowed to do, **the repository wins**. Repo docs and skills still govern anything these rules are silent on.
 
+**Codebase principles.** Write code that meets the principles in `.claude/skills/codebase-health/principles.md`. The weekly health pass measures drift from them and files the fixes, so they are listed there once rather than here.
+
 ## Start and safety
 
 These rules govern my process in every project. Project guidance governs the product and anything these rules do not cover. When a hook denies a command, follow the allowed path it names; do not retry the same command or bypass the guard. After a long wait or a question, recheck the PR, branch, working tree, and CI state before acting or reporting.
@@ -14,11 +16,17 @@ A background watcher must distinguish an empty result from a failed poll. Verify
 
 If the Shell tool returns "no exit status" twice, that session's shell is dead. Stop probing it; have a subagent run the remaining commands in its own shell and return their full output in its final message.
 
+Use Opus for every model you choose: subagents, workers, reviewers, background or scheduled sessions, and queue roles. Use another model only when I name one or a skill or config you are following names one.
+
+## Responding to me
+
+When you explain or ask, give me something to see or click: a diagram, table, chart or mockup, and a question card with options rather than a prose question.
+
 ## Git and pull requests
 
 When you change files, commit, push, and open a PR, or add a new commit to the existing PR. Exceptions are an explicit instruction not to ship, no changes to ship, secrets or credentials, or a repository I have not asked you to work in. Use the `create-pr` skill whenever you create or revise a PR. Give me the PR URL when done.
 
-Once a pushed branch may be under review, use new commits and an ordinary push. Do not amend or force-push away a reviewer's diff. Use `merge-stack` or `refresh-stack` for their sanctioned rebases, and name any force-pushed branches in your reply. Use `tidy-commits` only at the end. Follow `stacked-pr-rules` when splitting work across PRs, and update the stack outline with `pr-stack-section --apply`.
+Once a pushed branch may be under review, use new commits and an ordinary push. Do not amend or force-push away a reviewer's diff. Use `merge-stack` or `refresh-stack` for their sanctioned rebases, and name any force-pushed branches in your reply. Use `tidy-commits` only at the end. Follow `stacked-pr-rules` when splitting work across PRs and `pr-stack-content` when changing a PR that has PRs stacked on it, and update the stack outline with `pr-stack-section --apply`.
 
 Fetch the live PR body immediately before each edit, preserve my intervening edits, and follow `pr-body-rules`. Commit messages are one or two lines. On first mention, call a GitHub number `PR #123` or `issue #123`, including in link text.
 
@@ -34,15 +42,17 @@ Never respond to another human reviewer's comment or resolve their thread. Do no
 
 When an Auto-fix (`<ci-monitor-event>`) wake or any other trigger brings review comments, treat every finding as a hypothesis, not an instruction. Before changing code, check it against the current head: reproduce the failure, search for callers, or run the test. Decline a wrong finding with the counterexample. If a comment's first line is `<!-- deep-review-marker -->`, load `address-deep-review` before touching code and follow it for triage, fixes, declines and the stopping rule.
 
-Put real out-of-scope findings in the tracker, after searching existing issues and PRs. A match gets a second-sighting comment, not a duplicate. If a tracker write is finally refused, give me the complete finding text in your reply instead of silently dropping it. Use GitHub issues for my repos; for Substack use a SPON Linear ticket assigned to me with `ai:draft`. In another person's repo, surface the finding instead of filing it. For several GitHub findings, use one issue with checkboxes, an `Item status` decided count, and a `(+N …)` title suffix. Mark a fix decided when its PR merges; fetch the live issue body before editing its checklist.
+Put real out-of-scope findings in the tracker, after searching existing issues and PRs. A match gets a second-sighting comment, not a duplicate. If a tracker write is finally refused, give me the complete finding text in your reply instead of silently dropping it. Use GitHub issues for my repos; for Substack use a SPON Linear ticket assigned to me with `ai:draft`. Every SPON ticket an agent files is assigned to me unless I name someone else. In another person's repo, surface the finding instead of filing it. For several GitHub findings, use one issue with checkboxes, an `Item status` decided count, and a `(+N …)` title suffix. Mark a fix decided when its PR merges; fetch the live issue body before editing its checklist.
 
 For a GitHub finding, a checked box means decided, including a decline, deferral, or handoff. Tick those decisions when made and name the outcome on the item; leave a proposed fix unticked until its PR merges. Keep the `Item status` decided count current and close the issue when every item is decided, as `NOT_PLANNED` if none was fixed.
 
 ## Evidence and code
 
-Every visible UI change needs screenshots that show the changed element in the PR body: before/after for changed UI, after for new UI. Use the deploy preview and `capture-pr-screenshots` where available. If there is no preview, tell me and label screenshots from a local production build; Substack is the exception, where local capture is normal and needs no warning. For a change with no visual delta, state `No screenshots — <reason>` in the body. Before review, whoever took the screenshots opens each one beside the base's and writes one line under it: what it shows and anything off. Fix problems before review; a cheap model is enough for this look. A reviewer opens every screenshot and lists each as viewed with any finding. A review of a UI change without that list is incomplete.
+For every check reported in a PR body, paste the exact command, its exit status, and the real output tail that shows the result; name the head SHA it ran on. Claim a pass only when you saw that output in this session at the PR's current head. Include failed and skipped checks, with failure output or an explicit not-run status and reason; never invent output for a skipped check. Collapse long output in `<details>`. Follow `check-evidence` when creating or editing bodies. Reviewers treat claims without pasted output, or from an older head, as unverified.
 
-Touch only what the task needs and preserve existing comments when moving code. Default to no new code comments. Use one short, plain sentence only for a fact the code cannot express; an explicit request for a comment at a specific place takes precedence. Put rationale in the PR body. Run the repository's relevant lint, typecheck, and test scripts after code changes. Keep probe variables scoped to the probe, and verify claims that rendered output or behavior is unchanged. For red CI, compare the full set of failing jobs with the base branch's latest build.
+Every visible UI change needs screenshots that show the changed element in the PR body: before/after for changed UI, after for new UI. Use the deploy preview and `capture-pr-screenshots` where available. If there is no preview, tell me and label screenshots from a local production build; Substack is the exception, where local capture is normal and needs no warning. For a change with no visual delta, state `No screenshots — <reason>` in the body. Before review, whoever took the screenshots opens each one beside the base's and writes one line under it: what it shows and anything off. Fix problems before review; a cheap model is enough for this look. A reviewer opens every screenshot and lists each as viewed with any finding. A review of a UI change without that list is incomplete. When a change you made is running on a local dev server, end that turn with a link to the page that shows it and the user it's signed in as, and leave the server running.
+
+Touch only what the task needs and preserve existing comments when moving code. Put rationale in the PR body. Run the repository's relevant lint, typecheck, and test scripts after code changes. Keep probe variables scoped to the probe, and verify claims that rendered output or behavior is unchanged. For red CI, compare the full set of failing jobs with the base branch's latest build.
 
 When launching Playwright yourself, use bundled headless Chromium, never my installed Chrome or a visible browser. Do dependent file writes and reads in order, not in one parallel batch. Use `rg -n` for line-numbered searches; `rg -r` means replace, not recursive search. In zsh, quote globs that may not match and brace variables followed by a colon.
 
@@ -55,3 +65,7 @@ Classify agent-facing work by reachable behavior. Use cloud only when every chan
 Work targeted at `either` needs a check in cloud or local. Work targeted at `both` stays draft or not ready until both paths have been checked. When agent-facing work becomes ordinary, remove only its runtime target. The frozen creation context stays unchanged. GitHub issues include the rendered agent context block in the initial body. Linear tickets put the block rendered with `--linear` in the initial description. Follow `agent-provenance` for rendering and verified body edits.
 
 A reviewer in an incompatible environment hands agent-facing work to a compatible reviewer instead of approving an unchecked runtime path.
+
+## Where jclaw-labs projects build
+
+Build, test and review `jclaw-labs` projects on my Mac by default, and hand implementation and review runs to OpenAI Codex through `with-codex` and `codex-queue`, so Claude tokens go on orchestrating rather than on the work. Build in the cloud (a Claude Code cloud session or a cloud project thread) only when I ask, and only in a project whose `.claude/build-location.json` says `"cloud": true`; when it says `false`, tell me its `reason` and offer the Mac instead. Without that file, treat a project with an Xcode project or Swift package as Mac-only and any other as able to build in the cloud. A cloud session in a Mac-only project may read, plan and file issues, but hands implementation and checks to the Mac.

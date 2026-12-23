@@ -27,6 +27,9 @@ Skip a finding another reviewer already made unless you add a reproduction or a 
 - Flag a test that would stay green if its subject were deleted or its condition flipped.
 - Flag requirements the linked issue names that the code silently defers, and plan gaps: a race, a permission model, a migration path, a way to roll it back.
 
+**Review the PR's scope; file new asks as follow-ups**
+Judge the PR against what its issue and description set out. A new requirement beyond that scope, such as a new test corpus, wider coverage, or a refactor of code the PR only calls, goes in the tracker as a follow-up issue and doesn't block: grade it `consider` and link the issue in the finding. This doesn't cover a defect in the change itself, a regression test the fix needs, a requirement the linked issue names, or a rule in the repo's `REVIEW.md`; those keep their usual grade.
+
 **On re-review, check the last round's fixes first**
 Commits that answer earlier comments are the least-exercised code in the PR.
 
@@ -47,6 +50,12 @@ A value shown when real data is missing (a cut-down title, a default place or ca
 
 **Names match what the code does**
 Flag a `get*` that mutates its input or has side effects, an `is*` / `has*` that isn't boolean, a name that describes the implementation instead of the intent, and anything exported only so a test can reach it.
+
+**Liveness checks allow for gaps and lost state**
+A check that samples a process or file at poll time and acts on what it sees (stopping a session, releasing a claim) must hold up when polls are far apart, such as when the machine sleeps or the watcher is down, and when the evidence disappears between polls, such as a child process that worked and then exited. Flag a rule that reads a long gap or a falling counter as inactivity. Flag a liveness poll that can match itself, such as `pgrep -f` with a pattern that is in the polling shell's own command line, and a wait whose only exit is a lock or file that a crash leaves behind.
+
+**A wait runs after every filter that can drop what it waits on**
+When one item gives way to another (a file lock, a collision, a priority), apply that after every check that can still drop the item it gives way to, such as a cooldown, a hold, or a cap. Otherwise the waiting item stalls behind one that never starts (local-config PR #1209).
 
 **Stack-specific checks**
 

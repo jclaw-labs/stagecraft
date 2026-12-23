@@ -89,21 +89,7 @@ Missing or malformed identity fails closed. Do not select work, post a marker, c
 `task-queue` selection and settlement paths, `claim-replay`, and the Linear event reader/writer
 enforce the same grammar again at their trust boundaries.
 
-For a validated Linear stewardship profile, use its Linear profile preflight instead of the
-GitHub `issue-fields` preflight. Validate the profile, fetch its configured workflow states, and run the
-stewardship skill's sibling `linear-adapter statuses` before the first mutation. Derive
-`<stewardship-skill-dir>` from the path used to read `steward-task-queue/SKILL.md`, not from
-the profile directory; `profiles/linear-adapter` does not exist. The profile maps native
-statuses, priorities, inverse `blocks` relations, and `comments-log-v1` events into this
-protocol; a missing mapping, unsupported mutation capability, or live-state mismatch stops
-the claim. The capability must also guarantee steward-only two-phase Queue transitions.
-
-Every Linear event write goes through
-`<stewardship-skill-dir>/linear-adapter event`. Its `.input` is ready for `commentCreate` and
-already contains the marker, version, fresh UUID, and exact event fields. Never hand-construct
-that envelope. Fetch every replay page with `includeArchived: true`, select `archivedAt`, and
-pass the cursor-linked `linear-comment-pages-v1` aggregate to the adapter; an archived marked
-event or incomplete page chain stops the claim.
+Under a Linear profile, read [references/linear.md](references/linear.md) for its preflight and event writes before any tracker access. <!-- include: references/linear.md -->
 
 ## The five GitHub fields
 
@@ -131,25 +117,7 @@ There's no `Blocked` either, and no `Changes requested`; both are below.
 
 ## `Waiting for input`
 
-The other place agents stop, and the one that was missing. `Ready to merge` is work that is finished and needs a person; this is work that cannot **start** until a person does something — rules on a design question, runs a study with real respondents, changes a setting only they can reach.
-
-Without it those issues park in `Triage`, where they are indistinguishable from an arrival nobody has sorted yet. Measured on a real board: every pickable issue read `Low` while all three `High`s sat in `Triage`, and not one of the three was untriaged — they were waiting on a ruling, a think-aloud with real respondents, and a design call the issue itself named as one. A reader seeing `Triage` reasonably concludes triage has not run. Here they see that it has, and that the answer was "not until you decide".
-
-**It holds no files.** Nothing has started, so there is no branch, and its neighbours in that respect are `Triage` and `Ready` rather than `Ready to merge`. Both states wait on a person; only one of them has work behind it. This matters in one direction only, and it is the direction that does damage: **finished work goes to `Ready to merge`, never here**, because putting it here releases the files of a branch that is still out there. An agent that has opened a PR has no business in this state.
-
-**An agent may move an issue here, and that is the point.** Pick something up, find that it turns on a question you cannot answer, and this is where it goes — with a comment saying what you need decided. That beats the two alternatives it replaces: leaving it `In progress` holds files for work nobody is doing, and putting it back to `Ready` hands the same dead end to the next agent. Do it only while you still have nothing to show; the moment there is a branch, the work is reviewable and belongs on the review path instead.
-
-Before setting `Waiting for input`, append the scoped Claim clear for the current generation and
-clear the GitHub projection. That event records that the visit was consumed, so replay can reject
-an accidental direct return to `Ready`.
-
-**A human records the decision, but a steward moves it out.** Once the thing it waited on has
-happened, the human leaves that decision in the tracker and a steward performs the two-phase
-transition into `Ready`. The human may close it when the answer is that the work should not
-happen. A direct `Waiting for input` → `Ready` Queue write is outside the protocol and remains
-unclaimable until an unheld repair establishes the new visit.
-
-It earns a state where `Blocked` did not, and for the reason that section gives: a `Touches` collision is undirected and temporary, so a stored flag for it is stale minutes later. Waiting on a person is neither. It is as durable as `Blocked by issue`, it stays true until somebody acts, and nothing computes it — so there is nowhere else for it to live.
+This is where work waits for a person before it can start. Read [references/waiting-for-input.md](references/waiting-for-input.md) before moving an issue into or out of it. <!-- include: references/waiting-for-input.md -->
 
 ## Picking
 
@@ -169,34 +137,7 @@ decide:
   → task-queue next --issues <file>
 ```
 
-**`Blocked by issue` and `Touches` are single text fields, so splitting them on whitespace is the normaliser's job** — `"134 96"` becomes `[134, 96]`, not `["134 96"]`. Forgetting is the likeliest bug in this step, so `task-queue` reports an entry that still carries a space rather than reading past it. Replay GitHub's scoped Claim comments and normalize the active event's value into the queue record; use the custom field only to audit and repair its projection. For settlement, pass the complete active scoped Claim event rather than that field.
-
-When the caller can list open PRs, set `open_prs` on every record, in-flight ones included and not only `Ready` ones, to the open PR numbers that implement that issue, matched the way `task-queue snapshot` matches them: a PR whose body has a closing keyword (`close`, `fix` or `resolve` in any tense or case) followed by `#n`, or whose head branch is `claude/issue-<n>` or `claude/work-issue-<n>`, alone or followed by `-` and a suffix. `next` then sorts a `Ready` issue with an open PR after every `Ready` issue without one, tells the worker to adopt or verify that PR rather than implement again, and warns about it as a stewardship finding. An in-flight record's `open_prs` is what keeps a second worker off a branch it already holds, so filling only the `Ready` records misses that hold. A record without the field is read as having no open PR, exactly as before the field existed. `task-queue snapshot` below fills it from the PRs it maps.
-
-For review selection, derive `stack_ancestors` from the complete live PR graph and owner
-mappings. It contains every open owner issue below that issue in its stack, bottom-first or in
-any other stable order. Every `Needs review` record must carry the field. Use `[]` only when the
-live graph proves there is no unmerged owner ancestor; an omitted record is ineligible, and
-malformed or cyclic ancestry stops selection. A descendant waiting in `Needs review` cannot
-block its ancestor, while its ancestry keeps it behind the bottom. Descendants in `In progress`,
-`Under review`, or `Ready to merge` retain their file locks, as does every unrelated in-flight
-issue. The default `Ready` selection remains backward-compatible and does not require stack
-ancestry.
-
-Before selecting `Needs review`, fresh-read the review session identity and every candidate's
-implementation author or session identities. Normalize each candidate with
-`implementation_authors` as a unique, nonempty array of session tokens, and pass the validated
-reviewer session token only through `--reviewer`. The executable derives self-review
-exclusion by exact membership, and caller-supplied `review_excluded` is ignored. It reports
-self-authored exclusion, keeps excluded records as file-lock holders against implementation picks
-(like any unclaimed review, they hold nothing against another review pick), and lets canonical ordering
-or `--prefer` choose only among eligible non-self-authored records.
-
-Each candidate also carries `runtime_target`, the runtime target its implementation PR's agent
-context records (`cloud`, `local`, `either`, `both`, or `null` when there is none), and the
-reviewer passes its own runtime as `--runtime cloud` or `--runtime local`. A record that runtime
-cannot certify is ineligible but holds its files exactly like a self-authored one; `review-task-queue`
-owns how the target is read, from the owner's bottom unmerged PR.
+Read [references/selection.md](references/selection.md) when you normalize records yourself rather than through `task-queue snapshot`, and always for review selection: it covers field splitting, `open_prs`, `stack_ancestors`, `implementation_authors` and `runtime_target`. <!-- include: references/selection.md -->
 
 Under GitHub, one command does that whole fetch for `Ready` selection:
 
@@ -261,133 +202,7 @@ record `outcome: won`, treat it as the disagreement: don't work, and report the 
 steward.
 The rest of this section is what it does, and the procedure under Linear.
 
-No tracker write here is compare-and-swap, so two agents can both set `In progress`. Don't pretend otherwise — resolve it instead.
-
-Each visit to a claimable unheld state has one activated generation in a predecessor chain.
-A cooperative transition has three ordered writes:
-
-1. Append a pending cycle intent with the selected generation as predecessor, or `root` for a
-   fresh chain or legacy repair.
-2. Change Queue to `Ready` or `Needs review`.
-3. Append an activation naming that intent.
-
-A pending intent is never authoritative. A writer that crashes before Queue leaves the current
-visit unchanged. A writer that crashes after Queue leaves a visible
-`transition.status: "incomplete"` result that is not claimable until an unheld repair completes
-all three writes. Among sibling intents, the earliest server-ordered activation wins. A delayed
-activation for another sibling cannot replace a generation that already has a holder.
-
-Under GitHub, post
-`"$comment_prefix <!-- claim-cycle:<unheld-state>:<predecessor-or-root> -->"`, use its numeric server-created
-comment ID as the candidate generation, change Queue with
-`"${issue_fields_command[@]}" set --profile "$profile" --issue "$issue" --value "queue=<unheld-state>"`, then post
-`"$comment_prefix <!-- claim-cycle-activate:<generation> -->"`. Under Linear, render and post
-`--kind claim-cycle --state <unheld-state> --predecessor <generation-or-root>`, change Queue,
-then render and post `--kind claim-cycle-activate --generation <candidate-generation>`.
-Never activate before the Queue write succeeds.
-
-The GitHub attribution prefix is part of the supported write shape. Nothing else may precede
-or follow the marker; marker-only comments remain readable as legacy history. Write only the
-resolved `comment_prefix`. `claim-replay` reads protocol comments that start with any agent
-prefix as attributed history whichever one the profile names: a model shorthand (a name, a
-version, then optional words), `[Agent]`, or the retired `[Cursor]`. Sessions on different
-models therefore replay each other's events, and a foreign prefix such as `[Imposter]` still
-fails closed.
-
-GitHub replay is executable, not prose. Fetch all issue comments with numeric `databaseId`,
-`createdAt`, `updatedAt`, and `body`, add the current Claim field as `claim_projection` in a
-`github-claim-comments-v1` input, and run:
-
-```json
-{
-  "format": "github-claim-comments-v1",
-  "claim_projection": "current field value or empty string",
-  "comments": [
-    {
-      "databaseId": 123,
-      "createdAt": "server timestamp",
-      "updatedAt": "server timestamp",
-      "body": "complete comment body"
-    }
-  ]
-}
-```
-
-```bash
-<claim-skill-dir>/claim-replay github --input "$comments_file" \
-  --queue-state "$queue_state" --comment-prefix "$comment_prefix" --json
-```
-
-The shared helper sorts equal times by numeric comment ID, validates the two-phase predecessor
-chain, and audits the Claim projection. Linear's `linear-adapter comments` validates its
-pagination and event envelope, then passes the same backend-neutral records through that helper;
-pass the live Queue value with `--queue-state`. Both paths reject missing predecessors,
-activations before their intent, malformed or duplicate records, and markers or Claim events
-that predate activation.
-
-This guarantee covers cooperative Queue writers only. Direct human Queue changes are unsupported:
-humans record decisions and a steward performs the protocol transition. A manual or interrupted
-re-entry stays unsupported until a steward repairs it while it is unheld by appending an intent,
-writing the current unheld Queue value, and activating the intent. Racing repairs converge on the
-earliest activation. A generation with any scoped Claim set or clear is already visited, so moving
-from `Waiting for input` back to `Ready`, or re-exposing `Needs review`, cannot silently reuse it.
-Legacy or corrupt history uses activated `root` repair candidates. A malformed pre-root prefix, or
-any other strict failure before an activated root, may be fenced only by
-`claim-replay github --recover-root`; malformed selected-root or post-root
-history stays fatal until a newer valid root repair creates a boundary. Never append a repair
-directly inside `In progress` or `Under review`: reconstruct held work through its unheld precursor,
-`Ready` or `Needs review`, and then run the ordinary claim protocol.
-
-Before claiming, require `transition.claimable: true` from replay. A missing activation, a
-generation for the wrong unheld state, a visited generation exposed again, or a current marker
-without that generation fails closed. Markers before a repaired boundary belong to prior history.
-
-1. Under GitHub, comment `"$comment_prefix <!-- claim:<session-id>:<state>:<generation> -->"` on the issue, where `<state>` is the state you're moving it into — `In progress` to work it, `Under review` to review it. Under Linear, render the comment input with `<stewardship-skill-dir>/linear-adapter event --profile "$profile" --issue-id "$issue_id" --kind claim-marker --session "$session" --state "$state" --generation "$generation" --json`, then pass its `.input` unchanged to `commentCreate`.
-2. Set Queue to that held state and append a scoped Claim event. Under GitHub, set Queue through `"${issue_fields_command[@]}"`, post `"$comment_prefix <!-- claim-set:<session-id>:<state>:<generation> -->"`, then project the session with `"${issue_fields_command[@]}" set --profile "$profile" --issue "$issue" --value "claim=<session-id>"`. Under Linear, render `--kind claim --value "$session" --state "$state" --generation "$generation"` and pass its `.input` to `commentCreate`.
-3. Re-read through the same executable replay path with the current held Queue state, then let `task-queue` settle the tie. GitHub runs `claim-replay github`; Linear fetches the complete comment page chain and runs `linear-adapter comments --queue-state "$queue_state"`. The selected `generation`, scoped `claim`, and `markers` outputs are authoritative. The GitHub Claim custom field is a projection/cache because its value cannot carry a generation atomically; apply replay's `projection` repair when `write` is true. Write a scenario JSON with the issue number, your session as `caller`, the target state, the scoped Claim event object or `null`, the active generation's `id`, current ISO timestamp, `stale_after_seconds: 14400`, and every claim marker as `{session,state,generation,created_at,order}` (where `order` is the stable chronological position). Then run:
-
-   ```
-   task-queue settle --scenario <file> --json
-   ```
-
-   The executable owns the rules: only markers for the target state and active generation enter the tie; a marker is ignored only when it is both stale and unbacked; earliest timestamp and then stable comment order wins.
-
-   **Always converge Claim to `desired_claim_event` when `write_claim` is true**, whether your outcome is `won` or `lost`. Under GitHub, post `"$comment_prefix <!-- claim-set:<session-id>:<state>:<generation> -->"` from that object and project its value through `"${issue_fields_command[@]}"`. Under Linear, render the object's value, state, and generation through the event writer. A loser clearing its own late write can erase the winner's projection; appending the scoped winner event restores authority. **Never change `Queue` on a loss.**
-
-   **Won?** Go to step 4.
-
-   **Lost?** Pick something else. Don't re-pick this issue: the board hasn't changed and `task-queue` is deterministic, so you'd be handed it again.
-4. Create the ref for the state and generation you claimed: `claude/issue-<N>-<generation>` to work it, `claude/review-<N>-<generation>` to review it. Creating a ref is genuinely atomic — racers sharing a generation derive the same name, while a later cycle gets a fresh lock. If creation is rejected, run the protocol below.
-
-### Rejected generation-ref protocol
-
-A rejected generation ref does not establish who won. Fresh-read Queue, the active generation,
-the authoritative scoped Claim, every marker, and whether the deterministic ref exists, then
-rerun `<claim-skill-dir>/task-queue settle` from that fresh snapshot. Do not invent or require a
-ref owner.
-
-If fresh settlement names another winner, converge Claim to `desired_claim_event` when required
-and take the normal loss path: leave Queue unchanged, do not work or review, refresh the complete
-inputs, and select again.
-
-If fresh settlement still names the caller and the ref exists, authority and the ref disagree.
-Fail closed: do not change Claim or Queue, do not work or review, report the disagreement, and
-monitor until a fresh read and settlement recover agreement.
-
-If fresh settlement still names the caller and the ref does not exist, retry atomic creation of
-the same deterministic ref. Another rejection restarts this protocol from a fresh read.
-
-**Why a reviewer creates a different ref.** A review claim uses the `review` prefix and its active generation, while work uses `issue` and its active generation. Each lock is a pure function of issue, state class, and generation. The reviewer still commits to the PR's own branch; this ref is only the atomic lock.
-
-**Why a loser writes the winner and never reverts `Queue`.** Both contenders write the same Queue value, so it is already right. Claim is different: a rival can append its own value after the winner settled, then discover it lost. Appending `desired_claim_event` restores the winner for that generation. Reverting Queue to `Ready` would also release the files of active work. The executable and its interleaving suite enforce both halves.
-
-**Why the tie is read this way, and what it still costs.** The filter has to ignore dead markers without ignoring live ones. Keying it on the active Claim event alone can't: at most one marker would survive and "the earliest wins" would become latest-write-wins. So the filter needs both halves, and a marker minutes old is never ignored however the active Claim event reads.
-
-What remains is a state the board can reach and no rule here undoes on its own. A claimant that dies at step 1 leaves a marker that keeps winning ties, and the next agent to try will have moved `Queue` into a held state at step 2 before losing to it. The issue is then in flight, holding its files, with no authoritative Claim event and nobody working — until the stale window passes and someone reclaims it. That is worse than the wasted picks it replaced, and it is still the right trade, because the alternative is a loser reverting `Queue` out from under a live winner.
-
-What makes it survivable is that it is **visible**: replay exposes no active Claim event and the field projection can be repaired to empty. An issue in that shape is waiting for the reclaim rule below, not for another ordinary claimant.
-
-**The marker goes first, and the lock name uses only protocol identity.** Dying after step 1 leaves a marker the stale half of the tie-break can clear. Dying after the held-state write with no marker would leave a lock with no clock. Issue number and generation are shared protocol values, unlike a caller-invented slug, so all racers derive one valid ref.
+Read [references/claim-protocol.md](references/claim-protocol.md) before you write any cycle intent or activation yourself (every Queue move into `Ready` or `Needs review` that `task-queue claim` or `task-queue handoff` doesn't make for you, such as a release, a stack continuation, or a repair), when you claim without `task-queue claim` (Linear, or a step a skill sends you to), and when a ref is rejected (its **Rejected generation-ref protocol**). <!-- include: references/claim-protocol.md -->
 
 ## Finishing, and review
 
@@ -446,28 +261,7 @@ If the reviewing session dies mid-loop the issue sits at `Under review` and the 
 
 ## Reclaiming a dead task
 
-Containers die mid-task and leave held work behind. Stewardship determines inactivity from
-observable tracker, session, PR, worktree, and process activity. Fresh activity in any source
-within two hours preserves the current Claim and generation. Missing visibility is reported but
-does not count as activity. A Claim under an unanswered `Needs a person:` comment on its owner
-issue is never released this way: `steward-task-queue` section 7 owns that exemption.
-
-After more than two hours with no activity in any observable source, do not claim within the dead
-held generation. Clear its scoped Claim and reconstruct through an unheld precursor:
-
-- with implementation evidence, append and activate a fresh `Needs review` generation;
-- without implementation evidence, append and activate a fresh `Ready` generation.
-
-An issue-owned PR, corroborated branch or worktree, or associated local diff is implementation
-evidence. Every recovery uses intent, Queue write, activation, complete reread, and strict replay, or
-`--recover-root` replay on history a root repair already fenced.
-The next worker or reviewer then claims normally and `task-queue settle` arbitrates its generation.
-Settlement does not establish inactivity.
-
-If a `Needs review` record has an existing PR but implementation authorship cannot be recovered,
-do not fabricate `implementation_authors`. Preserve its locks during repair, return it through a
-fresh `Ready` generation, and let a worker adopt or verify the existing PR before creating a
-truthful `Needs review` handoff.
+Read [references/reclaim.md](references/reclaim.md) before releasing or reconstructing a held task whose session went quiet; it owns the two-hour activity rule. <!-- include: references/reclaim.md -->
 
 ## Writing `Touches` well
 

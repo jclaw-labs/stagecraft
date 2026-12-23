@@ -15,6 +15,61 @@ MSG_FILE="$(cd "$(dirname "$MSG_FILE")" && pwd)/$(basename "$MSG_FILE")"
 R="$(cd "$R" 2>/dev/null && pwd)" || { echo "missing checkout"; exit 1; }
 GIT_DIR_ABS="$(git -C "$R" rev-parse --absolute-git-dir 2>/dev/null)" || { echo "$R is not a git checkout"; exit 1; }
 GIT_COMMON="$(cd "$R" && cd "$(git rev-parse --git-common-dir)" && pwd)"
+export PATH="$HOME/.codex-queue-bin:/opt/homebrew/bin:$PATH"
+node_supported() {
+  local version
+  version="$("$1" --version 2>/dev/null)" || return 1
+  [[ "$version" =~ ^v([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 20 ]
+}
+nvm_nodes() {
+  local candidate version
+  for candidate in "${NVM_DIR:-$HOME/.nvm}"/versions/node/v*/bin/node; do
+    [ -x "$candidate" ] || continue
+    version="${candidate%/bin/node}"
+    printf '%s\t%s\n' "${version##*/v}" "$candidate"
+  done | sort -t. -k1,1nr -k2,2nr -k3,3nr | cut -f2-
+}
+if ! node_supported node; then
+  NODE_BIN=""
+  while IFS= read -r candidate; do
+    if [ -x "$candidate" ] && node_supported "$candidate"; then
+      NODE_BIN="${candidate%/node}"
+      break
+    fi
+  done < <(
+    nvm_nodes
+    printf '%s\n' /opt/homebrew/bin/node /usr/local/bin/node
+  )
+  if [ -z "$NODE_BIN" ]; then
+    echo 'codex-run: CCR requires Node.js 20 or newer; install it with nvm install 24 or brew install node, then retry.' >&2
+    exit 1
+  fi
+  export PATH="$NODE_BIN:$PATH"
+fi
+# CCR's native modules load only under the Node major it was installed with, so a Node beside ccr
+# has to come first on PATH, ahead of any other compatible Node.
+CCR_BIN="$(command -v ccr)"
+CCR_BIN="${CCR_BIN%/ccr}"
+if [ -n "$CCR_BIN" ] && [ -x "$CCR_BIN/node" ]; then
+  if node_supported "$CCR_BIN/node"; then
+    export PATH="$CCR_BIN:$PATH"
+  else
+    CCR_BIN=""
+  fi
+fi
+if [ -z "$CCR_BIN" ]; then
+  while IFS= read -r candidate; do
+    if [ -x "${candidate%/node}/ccr" ] && node_supported "$candidate"; then
+      CCR_BIN="${candidate%/node}"
+      export PATH="$CCR_BIN:$PATH"
+      break
+    fi
+  done < <(nvm_nodes)
+  if [ -z "$CCR_BIN" ]; then
+    echo 'codex-run: ccr was not found on PATH with a compatible Node.js, or in an installed nvm Node.js 20+ bin; install CCR with Node.js 20+ and add its bin to PATH, then retry.' >&2
+    exit 1
+  fi
+fi
 nc -z 127.0.0.1 3456 || { echo "gateway down; run: ccr start"; exit 1; }
 
 LOCK="$GIT_DIR_ABS/codex-run.lock"
@@ -25,7 +80,6 @@ LOGS="${CODEX_RUN_LOG_DIR:-$HOME/.codex-runs/logs}"
 mkdir -p "$LOGS"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)_$(openssl rand -hex 4)"
 LOG="$LOGS/$RUN_ID.log"; LAST="$LOGS/$RUN_ID.last.md"
-export PATH="$HOME/.codex-queue-bin:/opt/homebrew/bin:$PATH"
 export CODEX_RUN_MODEL="${CODEX_RUN_MODEL:-gpt-6.1-sol}"
 export CODEX_RUN_ENVIRONMENT="local"
 
@@ -44,7 +98,9 @@ if [ -z "${GIT_CONFIG_GLOBAL:-}" ] && git config --global --includes --list --sh
   done
 fi
 
-ROOTS="\"$GIT_COMMON\""
+REVIEW_RECORDS="$HOME/.local/state/deep-review"
+mkdir -p "$REVIEW_RECORDS"
+ROOTS="\"$GIT_COMMON\",\"$REVIEW_RECORDS\""
 [ "$GIT_DIR_ABS" = "$GIT_COMMON" ] || ROOTS="$ROOTS,\"$GIT_DIR_ABS\""
 IFS=: read -r -a EXTRA <<<"${CODEX_RUN_WRITABLE_ROOTS:-}"
 for p in "${EXTRA[@]}"; do [ -n "$p" ] && ROOTS="$ROOTS,\"$p\""; done

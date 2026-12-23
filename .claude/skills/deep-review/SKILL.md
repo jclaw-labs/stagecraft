@@ -25,6 +25,12 @@ or changes behavior without a required regression test) or `preference`.
 Also read the PR description, the linked issue and its parents, every changed file at the head, the
 callers and siblings of the changed code, the existing tests, and earlier review and response comments.
 
+Read [`check-evidence`](../check-evidence/SKILL.md).
+Treat a check claim without its exact command, head SHA, exit status, and pasted result output
+as unverified; an older-head result doesn't verify the current head either. Rerun the check on
+the reviewed head or list the gap under **Couldn't verify**. Failed and skipped checks stay
+visible with their output or explicit not-run reason, not a passing prose summary.
+
 ## Prove findings by running
 
 Probe the exact reviewed head in a disposable checkout. Run the tests that cover the change first, for a

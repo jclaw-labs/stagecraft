@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -uo pipefail
+[ $# -ge 2 ] || { echo "usage: merge-check <repo-dir> <head-sha> [base-ref]" >&2; exit 2; }
+dir="$1" head="$2" base="${3:-origin/main}"
+remote="${base%%/*}" branch="${base#*/}"
+git -C "$dir" fetch -q "$remote" "+refs/heads/$branch:refs/remotes/$remote/$branch" 2>/dev/null || { echo "merge-check: could not fetch $base" >&2; exit 2; }
+git -C "$dir" cat-file -e "$head^{commit}" 2>/dev/null || git -C "$dir" fetch -q "$remote" "$head" 2>/dev/null || true
+git -C "$dir" cat-file -e "$head^{commit}" 2>/dev/null || { echo "merge-check: unknown head $head" >&2; exit 2; }
+git -C "$dir" merge-base --is-ancestor "$base" "$head" 2>/dev/null; rc=$?
+if [ "$rc" = 0 ]; then
+  echo "contains $base ($(git -C "$dir" rev-parse --short "$base"))"
+  exit 0
+fi
+[ "$rc" = 1 ] || { echo "merge-check: could not compare $head with $base" >&2; exit 2; }
+behind=$(git -C "$dir" rev-list --count "$head..$base")
+echo "behind $base by $behind commit(s): run the affected suites on a merge of $head into $base, or send it back for a catch-up merge"
+exit 3

@@ -4,7 +4,7 @@
 #   codex-tick.sh <worker|reviewer> resume <codex-session-uuid> <queue-session-token> <message-file>
 ROLE="$1"
 case "$ROLE" in worker|reviewer) ;; *) echo "usage: codex-tick.sh <worker|reviewer> ..."; exit 2 ;; esac
-H="$HOME/.codex-queue-$ROLE"
+H="${CODEX_QUEUE_HOME:-$HOME/.codex-queue-$ROLE}"
 [ -d "$H" ] || { echo "missing $H; see the skill's setup"; exit 1; }
 LOCK="$H/run.lock"
 mkdir "$LOCK" 2>/dev/null || { echo "$ROLE run already active (or stale lock at $LOCK)"; exit 1; }
@@ -14,6 +14,11 @@ R="$(find "$H" -mindepth 2 -maxdepth 2 -name .git -type f -exec dirname {} \; | 
 mkdir -p "$H/logs"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$(dirname "$(realpath "$0")")/../with-codex/codex-run.sh"
+if ! command -v ccr >/dev/null; then
+  NVM_BIN="$(printf '%s\n' "$HOME"/.nvm/versions/node/*/bin | sort -V \
+    | while read -r d; do [ -x "$d/ccr" ] && echo "$d"; done | tail -1)"
+  [ -n "$NVM_BIN" ] && export PATH="$NVM_BIN:$PATH"
+fi
 export CODEX_RUN_LOG_DIR="$H/logs" CODEX_RUN_WRITABLE_ROOTS="$HOME/.platformio"
 export CODEX_RUN_MODEL="${CODEX_QUEUE_MODEL:-gpt-6.1-sol}"
 export CODEX_QUEUE_MODEL="$CODEX_RUN_MODEL" CODEX_QUEUE_ENVIRONMENT="local"
@@ -26,7 +31,18 @@ if [ "${2:-}" = resume ]; then
 fi
 EXTRA_FILE="${2:-}"
 
-if [ -n "$(git -C "$R" status --porcelain)" ]; then echo "clone dirty, skipping"; git -C "$R" status --short; exit 1; fi
+if [ -n "$(git -C "$R" status --porcelain)" ]; then
+  if [ -d "$(git -C "$R" rev-parse --absolute-git-dir)/codex-run.lock" ]; then echo "clone dirty and a Codex run still holds its lock; skipping"; git -C "$R" status --short; exit 1; fi
+  mkdir -p "$H/salvage" || { echo "clone dirty and $H/salvage could not be created; leaving it as is"; exit 1; }
+  BR="$(git -C "$R" branch --show-current)"; BR="${BR:-detached-$(git -C "$R" rev-parse --short HEAD)}"
+  PATCH="$H/salvage/${BR//\//_}-$TS.patch"
+  ( set -o pipefail; cd "$R" && git diff --binary HEAD &&
+    git ls-files --others --exclude-standard -z | while IFS= read -r -d '' f; do git diff --binary --no-index /dev/null "$f"; [ $? -le 1 ] || exit 1; done
+  ) > "$PATCH"; SAVED=$?
+  if [ "$SAVED" -ne 0 ]; then rm -f "$PATCH"; echo "clone dirty and its changes could not be saved; leaving it as is"; git -C "$R" status --short; exit 1; fi
+  if ! git -C "$R" reset -q --hard || ! git -C "$R" clean -qfd; then echo "clone dirty and could not be reset; saved its changes to $PATCH"; exit 1; fi
+  echo "clone was left dirty by an earlier run on $BR; saved its changes to $PATCH and reset it"
+fi
 if ! git -C "$R" fetch -q origin || ! git -C "$R" checkout -q --detach origin/HEAD; then echo "git prep failed"; exit 1; fi
 SLUG="$(git -C "$R" remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
 CODEX_QUEUE_SESSION="codex_${TS}_$(openssl rand -hex 4)"
