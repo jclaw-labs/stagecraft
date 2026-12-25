@@ -304,7 +304,7 @@ Each customer site repo should follow a standard layout.
 Once a release of `@jclaw-labs/musician-site` is on npm's `latest`
 dist-tag, every new repo starts as the artist-repo shell
 (`templates/musician-site-shell`, ADR-016 §1): `src/content/`, about ten
-files under `src/app/` and `src/middleware.ts` that re-export from the
+files under `src/app/` and `src/proxy.ts` that re-export from the
 package, `next.config.ts`, `tsconfig.json`, and a `package.json` that pins
 the package to that exact version. Until then, and while `latest` holds a
 prerelease, every repo starts as a copy of `templates/musician-site`, minus

@@ -21,6 +21,18 @@ finds no new one.
 
 ## Unreleased
 
+- major: Move to Next.js 16. The `next` peer range is now `>=16.5.3 <17`
+  (Next.js 15 pins a postcss with two high advisories), and the shell's
+  `src/middleware.ts` becomes `src/proxy.ts`, re-exporting `proxy` from
+  `@jclaw-labs/musician-site/proxy` (Next.js 16 renamed middleware to
+  proxy; it runs on Node.js, not Edge). A site that's a full copy of the
+  template builds with `next build --webpack`; a site on the shell builds
+  with Turbopack. Existing sites move over through their upgrade pull
+  request, which deletes the old `src/middleware.ts`.
+- patch: Load Puck's stylesheet without its Inter `@import` from
+  cdn.puck.run. Under Turbopack a blocked or failed request for it
+  stopped the editor loading at all; the editor chrome now falls back
+  to the system font stack.
 - major: Export only the modules the shell imports, instead of every file
   in `dist/`. A site that imports anything else from the package no longer
   builds; the shell itself doesn't change.

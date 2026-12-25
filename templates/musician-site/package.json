@@ -65,9 +65,9 @@
       "types": "./dist/lib/with-stagecraft.d.ts",
       "default": "./dist/lib/with-stagecraft.js"
     },
-    "./middleware": {
-      "types": "./dist/middleware.d.ts",
-      "default": "./dist/middleware.js"
+    "./proxy": {
+      "types": "./dist/proxy.d.ts",
+      "default": "./dist/proxy.js"
     }
   },
   "files": [
@@ -82,10 +82,10 @@
     "schemaVersion": 1
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.cli.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -95,7 +95,7 @@
     "prepublishOnly": "node scripts/prepublish-guard.mjs"
   },
   "peerDependencies": {
-    "next": ">=15.5.31 <16",
+    "next": ">=16.5.3 <17",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -111,7 +111,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "^1.59.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -120,9 +119,9 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.1.0",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^29.1.1",
-    "next": "^15.5.31",
+    "next": "^16.5.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.7.0",

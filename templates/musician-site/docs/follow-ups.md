@@ -58,7 +58,7 @@ something worth fixing that doesn't fit the current PR's scope.
 
 - **Removing an editor doesn't revoke their live session.** The
   `ADMIN_EMAILS` allowlist gates *new* logins — the magic-link request
-  plus a verify-time re-check — but `middleware.ts` and `getSession()`
+  plus a verify-time re-check — but `proxy.ts` and `getSession()`
   only validate the session JWT (signature / type / expiry), not live
   allowlist membership. So an editor dropped from the allowlist keeps
   `/admin` + API access until their `mc_session` cookie expires (≤7

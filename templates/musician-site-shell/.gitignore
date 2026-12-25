@@ -2,4 +2,8 @@ node_modules
 .next
 out
 *.tsbuildinfo
+# Written by next dev / next build (Next 16 writes a different one for each)
+next-env.d.ts
+# Written by next dev
+AGENTS.md
 .env*.local

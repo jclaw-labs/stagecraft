@@ -38,7 +38,7 @@ const SHELL_CODE_FILES = [
   "src/app/api/[...path]/route.ts",
   "src/app/global-not-found.tsx",
   "src/app/layout.tsx",
-  "src/middleware.ts",
+  "src/proxy.ts",
 ];
 
 /** The shell's `.ts` and `.tsx` files, relative to it, outside `node_modules` and `.next`. */
@@ -71,10 +71,10 @@ function appFiles(appRoot: string): string[] {
     .sort();
 }
 
-/** The files Next.js reads from an app: `next.config.ts`, the middleware, and its `src/app` convention files. */
-const nextFiles = (appRoot: string) => ["next.config.ts", "src/middleware.ts", ...appFiles(appRoot)].sort();
+/** The files Next.js reads from an app: `next.config.ts`, the proxy, and its `src/app` convention files. */
+const nextFiles = (appRoot: string) => ["next.config.ts", "src/proxy.ts", ...appFiles(appRoot)].sort();
 
-/** Route segment config and the middleware `config`: exports Next.js reads statically. */
+/** Route segment config and the proxy `config`: exports Next.js reads statically. */
 const STATIC_CONFIG_NAMES = [
   "dynamic",
   "dynamicParams",
@@ -95,7 +95,7 @@ function staticConfig(source: string): Map<string, string> {
   return new Map([...source.matchAll(statement)].map(([, name, value]) => [name, squash(value)]));
 }
 
-/** The exports Next.js looks for in a route, layout, page or middleware module. */
+/** The exports Next.js looks for in a route, layout, page or proxy module. */
 const ROUTE_EXPORTS = new Set([
   "default",
   "metadata",
@@ -103,7 +103,7 @@ const ROUTE_EXPORTS = new Set([
   "viewport",
   "generateViewport",
   "generateStaticParams",
-  "middleware",
+  "proxy",
   "GET",
   "HEAD",
   "POST",
@@ -205,7 +205,7 @@ describe("the artist-repo shell", () => {
   it("keeps the route config Next.js reads statically as literals", () => {
     expect(read("src/app/admin/[[...path]]/page.tsx")).toContain('export const dynamic = "force-dynamic";');
     expect(read("src/app/(public)/[[...slug]]/page.tsx")).toContain("export const dynamicParams = false;");
-    expect(read("src/middleware.ts")).toMatch(
+    expect(read("src/proxy.ts")).toMatch(
       /export const config = \{\s*matcher: \["\/admin\/:path\*", "\/api\/:path\*"\],\s*\};/,
     );
   });

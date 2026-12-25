@@ -66,7 +66,7 @@ for (const capture of CAPTURES) {
       response?.ok(),
       `${capture.path} returned HTTP ${response?.status()}`,
     ).toBeTruthy();
-    // Admin surfaces are gated by middleware — an unauthenticated request
+    // Admin surfaces are gated by the proxy — an unauthenticated request
     // 302s to /admin/login (itself a 200), so response.ok() alone would
     // happily screenshot the sign-in form. Guard against that if the
     // seeded session didn't apply.

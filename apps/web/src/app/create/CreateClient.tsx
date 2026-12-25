@@ -34,19 +34,20 @@ export default function CreateClient() {
   const [progressIndex, setProgressIndex] = useState(0);
 
   useEffect(() => {
-    if (mode !== "creating") {
-      setProgressIndex(0);
-      return;
-    }
+    if (mode !== "creating") return;
+    // Progress starts at step 0; the interval moves it on, and leaving
+    // "creating" resets it in the cleanup.
     const startedAt = Date.now();
     const tick = () => {
       setProgressIndex(
         pickStepIndex(Date.now() - startedAt, PROGRESS_INTERVAL_MS, PROGRESS_STEPS.length),
       );
     };
-    tick();
     const id = setInterval(tick, 250);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      setProgressIndex(0);
+    };
   }, [mode]);
 
   async function handleCreateFromScratch() {

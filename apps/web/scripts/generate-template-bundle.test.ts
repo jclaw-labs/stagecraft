@@ -471,7 +471,7 @@ describe("collectShellFiles", () => {
     expect(pkg).not.toHaveProperty("overrides");
     expect(Object.values(pkg.dependencies).some((spec) => String(spec).startsWith("file:"))).toBe(false);
     expect(pkg.stagecraft.shellVersion).toEqual(expect.any(Number));
-    for (const file of ["next.config.ts", "src/middleware.ts", "src/app/layout.tsx", "src/app/api/[...path]/route.ts"]) {
+    for (const file of ["next.config.ts", "src/proxy.ts", "src/app/layout.tsx", "src/app/api/[...path]/route.ts"]) {
       expect(paths).toContain(file);
     }
     expect(paths).toContain("src/content/collections/pages/_collection.json");

@@ -1,7 +1,7 @@
 # @jclaw-labs/musician-site
 
 The Stagecraft musician site: the public renderer, the `/admin` CMS, the
-API routes, and the content and image pipeline, for Next.js 15 and React 19.
+API routes, and the content and image pipeline, for Next.js 16 and React 19.
 
 An artist's site repo holds its content (`src/content/`), its images
 (`public/images/`) and a shell of about ten files that re-export from this
@@ -26,7 +26,7 @@ A release is **major** when an artist's repo needs a change the package
 can't make by itself:
 
 - the shell changes: a new or renamed shell file, a changed export, or a
-  new literal route config (`dynamic`, `dynamicParams`) or middleware
+  new literal route config (`dynamic`, `dynamicParams`) or proxy
   `matcher`
 - a new peer major (Next 16, React 20) or a higher Node `engines` floor
 - a new **required** environment variable, or a renamed one

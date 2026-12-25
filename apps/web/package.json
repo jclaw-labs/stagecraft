@@ -24,7 +24,7 @@
     "@stagecraft/queue": "*",
     "@stagecraft/shared": "*",
     "jose": "^6.2.3",
-    "next": "^15.5.31",
+    "next": "^16.5.3",
     "next-auth": "^5.0.0-beta.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -32,14 +32,13 @@
     "zod": "^4.4.2"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.2.0",
     "@playwright/test": "^1.59.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/semver": "^7.8.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.2.0",
+    "eslint-config-next": "^16.5.3",
     "typescript": "^5.7.0",
     "vitest": "^4.1.3"
   }

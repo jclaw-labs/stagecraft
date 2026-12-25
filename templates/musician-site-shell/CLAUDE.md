@@ -13,7 +13,7 @@ the conventions for the code these files re-export, is in
   copies the full template plus this `src/content/`
   (`apps/web/scripts/generate-template-bundle.mjs`).
 - Every other file re-exports from the package. Route config Next.js
-  reads statically (`dynamic`, `dynamicParams`, the middleware
+  reads statically (`dynamic`, `dynamicParams`, the proxy
   `matcher`) stays a literal in the route file. Changing any of these
   files is a major release of the package: see "The artist-repo shell"
   in `../musician-site/CLAUDE.md`.

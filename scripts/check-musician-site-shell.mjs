@@ -33,7 +33,15 @@ import { SHELL_DIR } from "./install-musician-site-shell.mjs";
 import { packMusicianSite, TEMPLATE_DIR } from "./pack-musician-site.mjs";
 
 /** Shell entries a site repo never has: build output, installs, and monorepo-only config. */
-export const SHELL_COPY_SKIP = new Set(["node_modules", ".next", ".npmrc", "package-lock.json", "CLAUDE.md"]);
+export const SHELL_COPY_SKIP = new Set([
+  "node_modules",
+  ".next",
+  ".npmrc",
+  "package-lock.json",
+  "CLAUDE.md",
+  "next-env.d.ts",
+  "AGENTS.md",
+]);
 
 /**
  * Whether `relativePath` (inside the shell, posix or native separators)

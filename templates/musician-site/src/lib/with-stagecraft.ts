@@ -45,7 +45,7 @@ export const PACKAGE_NAME = "@jclaw-labs/musician-site";
  * (ADR-016 §3). The shell records its own in its package.json, as
  * `stagecraft.shellVersion`. Raise this, in a major release, whenever
  * the shell has to change: a new or renamed shell file, a changed
- * export, or a new literal route config or middleware matcher.
+ * export, or a new literal route config or proxy matcher.
  */
 export const REQUIRED_SHELL_VERSION = 1;
 
