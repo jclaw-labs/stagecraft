@@ -7,13 +7,14 @@
  * Packs both packages with `pack-musician-site.mjs`, installs the
  * tarballs into a minimal Next.js app **without a lockfile** (what
  * Netlify and Vercel do for a site repo), and runs `next build`. The app
- * takes the package's root layout, which imports the global stylesheet
- * from `node_modules`, and renders a client component (one that uses
- * state) from a server page, so a dropped `"use client"` fails the build.
- * The page also renders `Header`, which reaches `#components/…`,
- * `#lib/…` and a relative `.js` import inside `dist/`, and uses the
- * template renderer, which reaches `#puck/…`, so a broken `imports`
- * target or compiled specifier fails the build too.
+ * imports only what the package's `exports` map serves (never a module
+ * inside it): the root layout, which imports the global stylesheet from
+ * `node_modules`, and the admin router as a catch-all page. The router's
+ * server pages render client components that use state, so a dropped
+ * `"use client"` fails the build, and its import graph reaches
+ * `#components/…`, `#lib/…`, `#puck/…` and relative `.js` imports inside
+ * `dist/`, so a broken `imports` target or compiled specifier fails the
+ * build too.
  * Then it runs `stagecraft-site --help` from the installed tarball under
  * plain `node`.
  *
@@ -74,21 +75,11 @@ export function minimalAppFiles({ templateTarball, upgradersTarball }) {
     "package.json": JSON.stringify(packageJson, null, 2) + "\n",
     "tsconfig.json": JSON.stringify(tsconfig, null, 2) + "\n",
     "app/layout.tsx": 'export { default, metadata } from "@jclaw-labs/musician-site/app/layout";\n',
-    "app/page.tsx": [
-      'import { ContactForm } from "@jclaw-labs/musician-site/components/ContactForm";',
-      'import { Header } from "@jclaw-labs/musician-site/components/Header";',
-      'import { resolveTemplate } from "@jclaw-labs/musician-site/lib/collections/template/renderer";',
-      'import { DEFAULT_HEADER_CONFIG } from "@jclaw-labs/musician-site/lib/site-config-types";',
+    "app/page.tsx": "export default function Page() {\n  return <p>Check</p>;\n}\n",
+    "app/admin/[[...path]]/page.tsx": [
+      'export { default, generateMetadata } from "@jclaw-labs/musician-site/admin/router";',
       "",
-      "export default function Page() {",
-      "  return (",
-      "    <>",
-      '      <Header artistName="Check" header={DEFAULT_HEADER_CONFIG} navItems={[]} pageTitleBySlug={new Map()} />',
-      "      <ContactForm />",
-      "      <p hidden>{typeof resolveTemplate}</p>",
-      "    </>",
-      "  );",
-      "}",
+      'export const dynamic = "force-dynamic";',
       "",
     ].join("\n"),
   };

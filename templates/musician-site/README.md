@@ -34,6 +34,10 @@ can't make by itself:
 - a change to the on-disk layout of `src/content/` or `public/images/`
   that needs files moved
 
+The package's public API is its `exports` map: the modules the shell
+imports, the stylesheet and `package.json`. Nothing else in `dist/` can be
+imported, so moving or renaming an internal module is never a major.
+
 A major that changes the shell also raises `REQUIRED_SHELL_VERSION` in
 `src/lib/with-stagecraft.ts` together with the shell's
 `stagecraft.shellVersion`, so a site on an older shell fails `next build`

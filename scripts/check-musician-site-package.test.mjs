@@ -14,30 +14,29 @@ describe("minimalAppFiles", () => {
     });
   });
 
-  it("takes the package's root layout and renders a client component", () => {
+  it("takes the package's root layout and the admin router", () => {
     expect(files["app/layout.tsx"]).toContain('from "@jclaw-labs/musician-site/app/layout"');
-    expect(files["app/page.tsx"]).toContain('from "@jclaw-labs/musician-site/components/ContactForm"');
+    expect(files["app/admin/[[...path]]/page.tsx"]).toContain('from "@jclaw-labs/musician-site/admin/router"');
+    expect(files["app/admin/[[...path]]/page.tsx"]).toContain('export const dynamic = "force-dynamic";');
   });
 
-  it("renders a module that resolves # and relative imports inside dist/", () => {
-    // Header imports #components/Image.js (which imports #lib/image-types.js)
-    // and #lib/site-config-types.js (which imports ./image-types.js).
-    expect(files["app/page.tsx"]).toContain('from "@jclaw-labs/musician-site/components/Header"');
-    expect(files["app/page.tsx"]).toMatch(/<Header\b/);
-    const header = fs.readFileSync(new URL("../templates/musician-site/src/components/Header.tsx", import.meta.url), "utf8");
-    expect(header).toMatch(/from "#components\/[^"]+\.js"/);
-    expect(header).toMatch(/from "#lib\/[^"]+\.js"/);
+  it("imports only subpaths the package's exports map serves", () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(new URL("../templates/musician-site/package.json", import.meta.url), "utf8"),
+    );
+    const specifiers = Object.values(files).flatMap((content) =>
+      [...content.matchAll(/from "@jclaw-labs\/musician-site\/([^"]+)"/g)].map(([, subpath]) => `./${subpath}`),
+    );
+    expect(specifiers.length).toBeGreaterThan(0);
+    for (const specifier of specifiers) expect(Object.keys(pkg.exports)).toContain(specifier);
   });
 
-  it("uses a module that resolves #puck imports inside dist/", () => {
-    expect(files["app/page.tsx"]).toContain(
-      'import { resolveTemplate } from "@jclaw-labs/musician-site/lib/collections/template/renderer";',
-    );
-    expect(files["app/page.tsx"]).toContain("{typeof resolveTemplate}");
-    const renderer = fs.readFileSync(
-      new URL("../templates/musician-site/src/lib/collections/template/renderer.tsx", import.meta.url),
-      "utf8",
-    );
-    expect(renderer).toMatch(/from "#puck\/[^"]+\.js"/);
+  it("reaches client components and the #components, #lib and #puck imports through the admin router", () => {
+    const src = (file) => fs.readFileSync(new URL(`../templates/musician-site/src/${file}`, import.meta.url), "utf8");
+    const editor = src("admin/pages/[slug]/Editor.tsx");
+    expect(src("admin/router.tsx")).toMatch(/from "#lib\/[^"]+\.js"/);
+    expect(editor).toMatch(/^"use client";/);
+    expect(editor).toMatch(/from "#components\/[^"]+\.js"/);
+    expect(editor).toMatch(/from "#puck\/[^"]+\.js"/);
   });
 });
