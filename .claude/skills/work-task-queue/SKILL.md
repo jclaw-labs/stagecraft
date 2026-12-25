@@ -116,6 +116,13 @@ Implement only the claimed issue under repository instructions. Keep `Touches` e
 change evolves, and update profile-required issue labels through the profile adapter. Verify the
 behavior and required repository checks before describing the work as reviewable.
 
+Before investigating a red PR check, read open `main-red` issues. When an issue's named suite
+and failure signature match this check and current main, cite that issue, its first failing
+commit and the observed PR failure instead of investigating the known main regression again.
+Still run the change's checks and record their real failures; this is attribution, not a pass
+or a waiver. Investigate new signatures and other suites normally, and recheck main before
+reusing the attribution. `steward-task-queue` prioritizes the `main-red` fix as Urgent.
+
 When the validated profile lists a CI exception, check each red job against it before treating the
 red as the change's. A GitHub Actions job refused for an account billing problem matches only by
 `steward-task-queue` section 9's recognition test: it ran zero steps, and its check-run annotation
@@ -264,8 +271,8 @@ worktree show.
   that is only in that worktree ends with this session and nobody else can fetch it, so first run
   the brief's `claim-replay` command, and while the Claim still names this session, commit any
   diff and push the worktree's branch; when it names anyone else, stop writing as `claim-task`
-  requires of the holder. Only a person's answer, or the Steward's `Answered:` comment that a
-  worker never writes, can release that Claim, and `steward-task-queue`
+  requires of the holder. Only a person's answer, or the Steward's `Answered:` or `Released:`
+  comment that a worker never writes, can release that Claim, and `steward-task-queue`
   section 7 exempts it from the two-hour release once the issue says so: post section 10's
   incomplete-handoff record as a comment on the owner issue that starts `Needs a person:` and
   names the pushed branch, its head, what remains, and why each worker stopped. Name the issue in

@@ -16,6 +16,47 @@ the code a test covers. Run probes that might write to a repo in a throwaway clo
 the tool; a wrapper on your PATH may still point at the live checkout.
 If several reviews cover the same head, combine duplicates at the highest severity any reviewer gave.
 
+### Follow-up PRs and chain length
+
+Before triage, read the PR's linked owner issue and its review lineage. A PR closing an issue filed
+from an earlier review is a follow-up PR, including legacy issues without lineage fields. This
+policy overrides the preference-filing rules below and every filing rule in the loop, including the
+round cap and the glance and light stop.
+
+- **Fix in place on follow-up PRs.** A confirmed should-address finding inside the PR's own diff,
+  including a `should preference`, is fixed in that PR, never filed as a new issue. A `consider`
+  inside that diff is fixed here too when it behaves wrongly on this head; otherwise it is declined
+  with a reason, not turned into another follow-up. Only findings
+  outside the diff, or must-address findings that need their own change, may be filed. A must
+  remains blocking until fixed or explicitly ruled on by the author, even if it is filed elsewhere.
+- Keep the existing round budget. If an in-diff should cannot be fixed within it, record it as
+  `deferred` and hand it to the author on this PR, not to a new issue. A fix on the final round
+  leaves the head unreviewed; the cap never resets to accommodate it.
+- Every new follow-up issue body carries these standalone lines:
+  ```text
+  Root PR: #N
+  Generation: k
+  ```
+  The first follow-up is generation 1 and its root is the reviewed PR. A descendant inherits the
+  same root and increments its owner issue's generation, once per follow-up issue, not per review
+  round. Link the source PR, owner issue and findings. For legacy issues, trace those links to the
+  first PR and count the links; never silently restart at generation 1. If the lineage cannot be
+  established, retain the findings in the response for steward triage rather than inventing it.
+- **Generation cap.** At generation 3 or more, do not open an ordinary follow-up issue. Search
+  open and closed issues for the root's single steward batch, identified by
+  `<!-- review-follow-up-batch -->` and `Root PR: #N`. Append findings with source PR, generation,
+  severity and evidence to that batch; reopen it for new undecided items if closed. If none exists,
+  create one batched triage item with that marker, lineage fields and an item checklist, not one
+  issue per finding or round. Keep the root unchanged. A batch is not automatic implementation
+  work: the steward applies the value test and may decline nits. Add each finding as undecided;
+  only items the steward has accepted are implementation work. Preserve item decisions and the
+  decided count when adding findings; search for duplicates first.
+
+The address record states `root PR #N, generation k`, for example `root PR #425, generation 3`, and links any
+ordinary follow-up or steward batch. For a follow-up PR, record its owner issue's generation;
+for newly filed findings, record their next generation separately. For an original PR, record
+`root PR #N, generation 0`. Unknown legacy lineage is explicitly `unknown`, never a guessed count.
+
 A `consider` goes to the tracker unless it names something that behaves wrongly on this head; record it as
 `declined, filed <item>`, one tracker item per round. A `should` tagged `preference` goes there too unless
 the same round commits a fix for a `must` or `defect` finding, which the next review will cover; a fix made

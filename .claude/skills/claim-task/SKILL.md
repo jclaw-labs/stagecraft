@@ -276,7 +276,7 @@ authoritative.
 
 **Don't list docs.** Every PR in a busy repo touches the same changelog or notes section. Put it in `Touches` and nothing ever runs in parallel. Append-only prose conflicts textually and resolves by keeping both paragraphs; source conflicts semantically. Only the second is worth a lock.
 
-**No brace expansion.** `rules/{a,b}.mjs` is read as one literal path and matches nothing. List the two files.
+**No brace expansion.** `rules/{a,b}.mjs` splits at the comma into fragments that match neither file. List the two files.
 
 A trailing `/**` or `/*` is stripped, and the rest is matched as a path prefix on segment boundaries — so `packages/core` reaches `packages/core/x.ts` and not `packages/core-web/x.ts`.
 

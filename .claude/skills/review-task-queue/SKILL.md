@@ -11,6 +11,13 @@ subscriptions, and an armed reviewer monitor are the outputs.
 
 ## Ordered workflow
 
+Before investigating a red PR check, read open `main-red` issues. Cite the matching issue and
+its first failing commit when the named suite and failure signature also reproduce on current
+main, rather than diagnosing that known regression again. Keep the actual failed command and
+output in the evidence; this is attribution, not a green check or a review/merge waiver. Run
+the change's required checks, investigate different signatures or suites normally, and recheck
+main before reusing the attribution.
+
 ### 1. Load dependencies and validate the profile
 
 Read and follow these dependencies before touching the tracker:
@@ -228,7 +235,8 @@ started` up to 40 minutes more for the brief. Rounds 2 and 3 follow the brief wh
 On `skipped`, `control`, `stopped` or no answer, carry on as usual. Request once per issue.
 
 An ask beyond the PR's scope never holds a review open, per the shared rubric's scope rule. File
-each one as a follow-up issue in `Triage` after searching open issues and PRs (a match gets a
+each one as a follow-up issue in `Triage`, with the lineage and generation cap
+`address-deep-review` sets, after searching open issues and PRs (a match gets a
 comment instead), link it in the finding, and let the clean stop stand.
 
 Before round 1, read the queue repository's owner standing rules,
@@ -354,6 +362,9 @@ record without that word, because certification only reads a head the capped rou
 certification. A certification pass of exactly the handed-back head that finds no must-address reviews it, once
 any lesser findings are filed and its CI adds no failure outside the base's failing set, so that
 head alone goes to the section 7 `Ready to merge` handoff.
+One other head takes that handoff without certification: the current head that the capped round or
+the extension's run N+1 reviewed and left unchanged, with the same CI condition, when its only
+unsettled findings were in-diff ones on a follow-up PR and a `Decision:` record accepts them as is.
 A certification with a must-address finding, a head that moved after the handoff, and every other
 capped or escalated head stay out of `Ready to merge`.
 
@@ -363,7 +374,9 @@ certification handoff above, one extension round, and closing the PR and returni
 that skill lists under "What still needs a person".
 
 An issue with an unmerged branch must never enter `Waiting for input`; retain active review
-stewardship or make the safe `Needs review` handoff above.
+stewardship or make the safe `Needs review` handoff above. A reviewer never opens a comment with
+`Answered:` or `Released:`: only the Steward writes those, and `queue-dispatch` reads either as the
+answer to a `Needs a person:` hold.
 
 ### 10. Select the next review or monitor
 

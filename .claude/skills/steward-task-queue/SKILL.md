@@ -268,6 +268,25 @@ An item may enter or remain Ready only when all five checks pass:
 4. The benefit justifies implementation and maintenance cost.
 5. Acceptance and verification criteria are concrete and credible.
 
+**Review follow-up batches.** During new triage and Ready audits, read `Root PR: #N` and
+`Generation: k` from review follow-up issue bodies. Generation 3 or more is a steward batch,
+not an automatic next link in the chain. Use the root's single item marked
+`<!-- review-follow-up-batch -->`; search open and closed issues before creating one, and reopen
+it when adding undecided findings. Consolidate legacy ordinary follow-ups at generation 3 or
+more into that item, preserving source links, evidence and decisions; close a duplicate only
+after its findings are durably recorded there. Follow `address-deep-review`'s **Follow-up PRs
+and chain length** policy for missing lineage; never invent a new root to evade the cap.
+
+Apply the five checks to each batched finding. Decline nits whose benefit no longer pays for
+another implementation and review, recording why and updating the checklist's decided count.
+Keep valuable accepted work under the same batch owner with explicit acceptance criteria and
+exact `Touches`; promote only after that triage, never just because a review filed it. Later
+findings return to this same root batch, not a fourth-generation child issue. A new finding on
+a held batch is recorded for its holder, not permission to change its active scope or Claim.
+Return an unheld `Ready` batch that gained undecided findings, and any batch you reopen, to
+`Triage`, and decide those findings before it is `Ready` again.
+Report the root, generations and item decisions so codebase-health can measure chain length.
+
 Run the test on every move into `Ready`, not only refill. There are three routes in, and each one
 gets a fresh test against live state:
 
@@ -283,9 +302,45 @@ gets a fresh test against live state:
 An item that passes on new triage is also rated under **Fable planning pass**, and a flagged one
 waits there before `Ready`.
 
+**Repeated Main checks failures.** Triage an open `main-red` item before other work.
+The workflow's `report-main-failure` reporter extracts suite names from `FAIL <suite>` lines
+with optional `(95.23s)` timings, ignoring durations and zone/command headers. Local-config's
+`scripts/check-main.sh` preserves the test dispatcher's output and turns its GitHub-format
+`::group::FAIL tests/<name>.test.sh` records (including assertion-summary failure suffixes) into
+`FAIL tests/<name>.test.sh` report lines. Different failing test files are different suites.
+The generic `Test suites failed` summary is not a suite: when no failing files can be determined,
+that test failure stays unqueued and breaks continuity. Only the fixed lint summaries `Shell lint
+failed` and `Workflow lint failed` map to `shell-lint` and `workflow-lint`. Tool/Python preflight
+diagnostics and unknown lines are not suite failures; repositories with other report formats
+must extend the parser and its fixtures rather than comparing arbitrary prose.
+The shared workflow delegates report generation to each repository's own `scripts/check-main.sh`;
+there is no separate check-main script template here.
+
+The reporter records each run, attempt and first failing commit in a `main-checks:v1` marker.
+It compares against the preceding non-cancelled completed run of the same workflow and branch:
+cancel-in-progress cancellations are skipped, while success and failures with no suite report
+break continuity. Closing the failure issue does not: with none open, the reporter reads the
+newest one closed since that run. If it can't read this history, it still posts the plain failure,
+then fails the step. The streak then restarts at that failure or the next one, so the commit a
+later report names can be too late. Two failures of different suites and a single failure do not
+qualify. A repeated suite adds a human-readable first-failing-commit and associated PR line,
+`main-red`, and Queue `Triage` only when Queue is unset; it never resets a claimed or reviewable
+item.
+
+Recheck the named suite against current main and inspect that first commit and its associated
+PR before rating. A still-present repeated failure is an urgent bug: set Priority `Urgent`,
+set exact source-file `Touches` from the first failing commit's changed files (exclude docs),
+and take it through the normal value test and activated `Ready` transition ahead of other work.
+Refine those locks if the actual fix needs different files. Do not claim that the first observed
+failing commit proves causality. Respect existing blockers, collisions and held claims; do not
+duplicate the failure issue or bypass planning or claim arbitration. A single failure, a flake,
+or a check with zero executed steps blocked by billing is not evidence for this escalation.
+When main is green, reconcile the failure issue and any implementation owner under section 8
+instead of promoting stale `main-red` work.
+
 **Priority.** Set Priority on every item that passes, using this order:
 
-1. `Urgent` is only for an urgent bug or an item with a deadline Jackson gave.
+1. `Urgent` is for an urgent bug, a confirmed `main-red` regression, or an item with a deadline Jackson gave.
 2. `High` goes to every item labeled `codebase-health`. Triage those on the tick they appear,
    before other `Triage` items.
 3. Everything else is rated `Medium` or `Low`.
@@ -342,7 +397,8 @@ release the held visit to the generation their answer names (`Ready` for remaini
 review`, or closed), not by the evidence rule above. When the answer came in a thread rather than
 on the issue, first post a comment on the owner issue whose first line is `Answered: <one-line
 summary> (Jackson, in thread)`; `queue-dispatch` treats that comment as the answer, and no other
-agent comment or queue marker releases its hold. Release it on the tick that sees the answer,
+agent comment or queue marker releases its hold, except the `Released:` line below. Release it
+on the tick that sees the answer,
 even though the answer is itself fresh activity. This is the one rule for such a Claim; the role
 skills and `claim-task` point here.
 
@@ -350,8 +406,10 @@ One exception: you may release a hold that waits only on a missing resource, not
 the owner standing rules already say who provides it. For example, a worker couldn't run the live
 benchmark, and the standing rules have reviewers run it. Post a comment on the owner issue whose first line is
 `<prefix> Released: <one-line reason naming the rule and who provides the resource> (Steward)`,
-with your agent prefix, then release the held visit as above. `queue-dispatch` treats that line as
-the answer. Never use it for a hold that asks Jackson to choose, approve, verify or waive anything,
+with your agent prefix, then release the held visit by the evidence rule above: a fresh `Needs
+review` generation when implementation evidence exists, otherwise a fresh `Ready` generation.
+`queue-dispatch` treats that line as the answer. Never use it for a hold that asks Jackson to
+choose, approve, verify or waive anything,
 for a hold Jackson asked for, or when you are unsure which kind it is: those wait for his own words.
 
 For Linear settlement, use `<skill-dir>/linear-adapter event` to render a `claim` event with an
@@ -410,7 +468,7 @@ review intent, move the item back to `Needs review`, then append its activation.
 the implementation change is missing, use the same two-phase sequence for a work-cycle successor
 before returning the item to Ready.
 Surface deferred findings from capped review as a human decision when no dedicated decision
-state exists.
+state exists and no `Decision:` record on the PR settles them.
 
 ### 9. Revalidate hints and CI exceptions
 
@@ -578,8 +636,8 @@ queue decision that waits on Jackson into one post a day, so no single question 
 context-limited steward skips it along with the tick, and the next steward posts it.
 
 **What goes in.** Every open decision from the live tracker and threads: unanswered `Needs a
-person:` holds, deferred findings from capped reviews, Triage items that need a product call, and
-questions threads raised. Leave out anything the owner standing rules already let you do: do it.
+person:` holds, deferred findings from capped reviews that no `Decision:` record settles, Triage
+items that need a product call, and questions threads raised. Leave out anything the owner standing rules already let you do: do it.
 
 **Each item** gives the issue or PR link, the question in one sentence, your recommended default
 with a one-line reason, and a deadline: the next digest, 24 hours later. Mark each item the

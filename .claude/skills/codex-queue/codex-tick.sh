@@ -14,6 +14,7 @@ R="$(find "$H" -mindepth 2 -maxdepth 2 -name .git -type f -exec dirname {} \; | 
 mkdir -p "$H/logs"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$(dirname "$(realpath "$0")")/../with-codex/codex-run.sh"
+PREPARE="$(dirname "$(realpath "$0")")/prepare-checks.py"
 if ! command -v ccr >/dev/null; then
   NVM_BIN="$(printf '%s\n' "$HOME"/.nvm/versions/node/*/bin | sort -V \
     | while read -r d; do [ -x "$d/ccr" ] && echo "$d"; done | tail -1)"
@@ -24,10 +25,30 @@ export CODEX_RUN_MODEL="${CODEX_QUEUE_MODEL:-gpt-6.1-sol}"
 export CODEX_QUEUE_MODEL="$CODEX_RUN_MODEL" CODEX_QUEUE_ENVIRONMENT="local"
 export GIT_CONFIG_GLOBAL=/dev/null
 
+# The install command runs on the host, so its config comes from the default branch, never from
+# the checkout, which a sandboxed run can write.
+prepare_checks() {
+  local config="$H/checks/config.json" lock tracked
+  lock="$(git -C "$R" rev-parse --absolute-git-dir)/codex-run.lock" || return 1
+  if [ -d "$lock" ]; then echo "a Codex run still holds $lock" >&2; return 1; fi
+  mkdir -p "$H/checks" && rm -f "$config" || return 1
+  tracked="$(git -C "$R" ls-tree --name-only origin/HEAD -- .codex-queue.json)" || return 1
+  if [ -n "$tracked" ]; then git -C "$R" show origin/HEAD:.codex-queue.json > "$config" || return 1; fi
+  python3 "$PREPARE" "$R" "$H/checks" "$config"
+}
+
 if [ "${2:-}" = resume ]; then
   export CODEX_QUEUE_SESSION="$4"
+  CHECKS_FILE="$H/logs/checks_${TS}.md"
+  if [ "${CODEX_QUEUE_SKIP_PREPARE:-}" = 1 ]; then
+    echo "- The coordinator skipped dependency preparation for this resume, so sandbox check results do not count. Implementation workers: do what the coordinator's message asks, push, keep In progress and Claim, and exit before Needs review with a Verification hold: comment naming dependency preparation. Reviewers: treat sandbox check results as unverified." > "$CHECKS_FILE"
+  elif ! prepare_checks > "$CHECKS_FILE"; then
+    echo "project check preparation failed; resume not launched. To send the message anyway, so the run can fix its own branch, set CODEX_QUEUE_SKIP_PREPARE=1"; exit 1
+  fi
+  RESUME_FILE="$H/logs/resume_${TS}.md"
+  if ! { cat "$CHECKS_FILE" && printf '\nMessage from the coordinator:\n\n' && cat "$5"; } > "$RESUME_FILE"; then echo "resume brief preparation failed"; exit 1; fi
   echo "role $ROLE"
-  bash "$RUN" resume "$R" "$3" "$5"; exit $?
+  bash "$RUN" resume "$R" "$3" "$RESUME_FILE"; exit $?
 fi
 EXTRA_FILE="${2:-}"
 
@@ -44,6 +65,7 @@ if [ -n "$(git -C "$R" status --porcelain)" ]; then
   echo "clone was left dirty by an earlier run on $BR; saved its changes to $PATCH and reset it"
 fi
 if ! git -C "$R" fetch -q origin || ! git -C "$R" checkout -q --detach origin/HEAD; then echo "git prep failed"; exit 1; fi
+if ! CHECK_BRIEF="$(prepare_checks)"; then echo "project check preparation failed; worker not launched"; exit 1; fi
 SLUG="$(git -C "$R" remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
 CODEX_QUEUE_SESSION="codex_${TS}_$(openssl rand -hex 4)"
 export CODEX_QUEUE_SESSION
@@ -63,6 +85,8 @@ else
 $COMMON
 - End with a short summary: what you reviewed, the verdict and PR links, the Queue state you left, and anything that needs a person."
 fi
+BRIEF="$BRIEF
+$CHECK_BRIEF"
 [ -n "$EXTRA_FILE" ] && BRIEF="$BRIEF
 - Extra instructions from Jackson for this run: $(cat "$EXTRA_FILE")"
 

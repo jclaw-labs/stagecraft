@@ -62,6 +62,73 @@ Do `with-codex`'s setup first, including the Python shim, then:
    doesn't refuse runs. For a repo without a managed settings file, Jackson adds that rule himself
    (Claude can't edit its own settings).
 
+## Project checks
+
+Projects can opt into checkout preparation with a committed `.codex-queue.json`:
+
+```json
+{
+  "version": 1,
+  "dependencies": {
+    "command": ["npm", "ci", "--no-audit", "--no-fund"],
+    "lockfiles": ["package.json", "package-lock.json"],
+    "outputs": ["node_modules"]
+  },
+  "checks": [
+    {
+      "name": "lint, types and unit tests",
+      "command": ["bash", "scripts/check.sh"],
+      "paths": ["src/**", "tests/**", "scripts/**", "package.json", "package-lock.json", "tsconfig*.json"],
+      "sandbox": true
+    },
+    {
+      "name": "Docker database suite",
+      "command": ["bash", "scripts/check-database.sh"],
+      "paths": ["src/**", "db/**", "package.json", "package-lock.json"],
+      "sandbox": false
+    }
+  ]
+}
+```
+
+These commands are examples, not inferred project defaults. Use real project entry points.
+The coordinator must trust this file before enabling the schedule: its install command runs on
+the host with the coordinator's permissions, outside Codex's sandbox. `codex-tick.sh` reads it
+from the clone's `origin/HEAD`, never from the checkout, so a task's edit to it takes effect only
+once merged. That is not a full boundary: on a resume the install still reads the task branch's
+manifests, whose package scripts can run on the host, and the sandbox can write the clone's git
+dir, refs included. Don't enable it where you wouldn't run a task branch's code on the host. Commands are argument arrays, not shell strings; a project script can own
+complex setup. No package manager or install command is guessed. Omit `dependencies` for a
+project with no install step. `checks` is a nonempty list of uniquely named tiers, each with a
+command, nonempty repository-relative glob `paths`, and boolean `sandbox` flag. Unknown keys
+and malformed values stop preparation before any install.
+
+After fetching and checking out the default branch, `codex-tick.sh` runs `prepare-checks.py`
+before launching either role. Resumes prepare the current task branch without resetting it.
+The helper hashes the named lockfile/manifest contents and install recipe, caches success under
+`$CODEX_QUEUE_HOME/checks/dependencies.sha256`, and skips installs while that fingerprint and
+every declared output remain present. Changed inputs, changed commands or removed outputs
+trigger a new install. Missing inputs, install failures and missing outputs stop the tick
+without launching Codex, and so does a `codex-run.lock` still held in the clone; failed installs never retain a successful stamp. Diagnostics go to
+the coordinator log, not the worker brief. Outputs must be ignored build/dependency directories
+inside this clone, never links into the live checkout. This preparation does not install in,
+or grant network access to, the sandbox. A task changing dependency inputs needs a coordinator
+preparation/resume on its own branch before those checks can be trusted, so the brief names the
+inputs and tells the worker to hold for dependency preparation when it changes one.
+
+When a resume is refused because the task branch itself broke the install (for example
+`package.json` and the lockfile disagree), send the fix-it message with
+`CODEX_QUEUE_SKIP_PREPARE=1 codex-tick <role> resume …`. It skips the install and tells the run
+that its sandbox checks don't count; the next ordinary resume prepares the fixed branch.
+
+The generated brief names the exact tier commands and covered paths. The worker compares the
+whole PR diff to those paths, runs applicable sandbox checks and all repository-required checks,
+and hands off in the same run when all applicable checks pass. A docs/rules-only diff outside
+the covered paths is not held; explicitly covered docs/rules still need their checks. Include
+shared configuration, scripts and manifests in each tier's paths so they cannot silently skip
+verification. No configuration means ordinary repository check instructions, not a guessed
+install or an automatic hold. Project-specific extra instructions may still impose a hold.
+
 ## Thread: the run loop
 
 - **Start a run** in the background: `codex-tick worker` or `codex-tick reviewer`.
@@ -86,12 +153,15 @@ Do `with-codex`'s setup first, including the Python shim, then:
   `CODEX_QUEUE_HOME` the run started with, since resume runs in that folder's clone.
   Do this when a run stopped on something you or Jackson can fix (a sandbox path, a missing tool,
   a decision), instead of letting the claim go stale. A run can't be interrupted mid-way.
-- **Handoff hold when the sandbox can't run the app.** In a repo whose builds, checks or
-  simulator the Codex sandbox can't run (nugget-app's Swift), the worker's one-off instructions
-  tell it to push the draft PR, keep its claim and exit before `Needs review`, and to record that
-  wait on the owner issue as a comment starting `Verification hold:`, never `Needs a person:`, which
+- **Handoff hold only for an applicable unavailable tier.** Prefer the project's configured
+  sandbox checks above instead of adding a blanket hold to extra instructions. If a tier covering
+  the diff needs the host (for example Docker or nugget-app's Swift simulator), the worker
+  pushes the draft PR, keeps its claim and exits before `Needs review`, and records that
+  wait on the owner issue as a comment starting `Verification hold:`, naming the remaining tiers
+  and the checks that passed, never `Needs a person:`, which
   is reserved for a question only a person can answer and holds the issue from review. A worker
-  never opens a comment with `Answered:` either, since only the Steward writes that. The thread then
+  never opens a comment with `Answered:` or `Released:` either, since only the Steward writes those.
+  The thread then
   runs the checks the PR lists and, when the change needs screenshots, takes them with the
   simulator headless: `xcrun simctl` only, never `open -a Simulator` or anything that brings
   Simulator.app to the front, and quit it if a build opened it, because a window over Jackson's

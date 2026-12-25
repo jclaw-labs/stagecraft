@@ -88,9 +88,10 @@ def parse_gpt(
     )
 
 
-def parse_claude_opus(
+def parse_claude(
     tokens: list[str],
     explicit_effort: str | None,
+    line: str,
 ) -> tuple[str, str, str, list[str], str | None] | None:
     tokens, effort = split_effort(tokens, explicit_effort)
     version_tokens = []
@@ -100,30 +101,32 @@ def parse_claude_opus(
         return None
     return (
         "Anthropic",
-        "Opus",
+        line,
         ".".join(version_tokens),
         [title_modifier(token) for token in tokens],
         effort,
     )
+
+
+def parse_claude_opus(
+    tokens: list[str],
+    explicit_effort: str | None,
+) -> tuple[str, str, str, list[str], str | None] | None:
+    return parse_claude(tokens, explicit_effort, "Opus")
 
 
 def parse_claude_sonnet(
     tokens: list[str],
     explicit_effort: str | None,
 ) -> tuple[str, str, str, list[str], str | None] | None:
-    tokens, effort = split_effort(tokens, explicit_effort)
-    version_tokens = []
-    while tokens and tokens[0].isdigit():
-        version_tokens.append(tokens.pop(0))
-    if not version_tokens:
-        return None
-    return (
-        "Anthropic",
-        "Sonnet",
-        ".".join(version_tokens),
-        [title_modifier(token) for token in tokens],
-        effort,
-    )
+    return parse_claude(tokens, explicit_effort, "Sonnet")
+
+
+def parse_claude_fable(
+    tokens: list[str],
+    explicit_effort: str | None,
+) -> tuple[str, str, str, list[str], str | None] | None:
+    return parse_claude(tokens, explicit_effort, "Fable")
 
 
 def parse_gemini(
@@ -213,6 +216,8 @@ def parse_composer(
 
 MODEL_PARSERS = (
     ("cursor-grok-", parse_cursor_grok),
+    ("claude-fable-", parse_claude_fable),
+    ("claude-mythos-", parse_claude_fable),
     ("claude-opus-", parse_claude_opus),
     ("claude-sonnet-", parse_claude_sonnet),
     ("composer-", parse_composer),
@@ -800,14 +805,25 @@ def load_cursor_state(path: str) -> dict[str, object] | None:
             "Cursor model context",
         )
         normalized_history(history, "local")
+        canonical_history = []
         for item in history:
             assert isinstance(item, dict)
             runtime_id = item["runtime_id"]
             effort = item["effort"]
             assert isinstance(runtime_id, str)
             explicit_effort = effort if isinstance(effort, str) else None
-            if item != model_record(runtime_id, explicit_effort):
+            canonical = model_record(runtime_id, explicit_effort)
+            # State saved before MODEL_PARSERS covered this model.
+            unrecognized = {
+                **canonical,
+                "lab": None,
+                "line": None,
+                "version": None,
+                "modifiers": [],
+            }
+            if item != canonical and item != unrecognized:
                 raise ProvenanceError("noncanonical Cursor provenance model")
+            canonical_history.append(canonical)
     except ProvenanceError as error:
         raise ProvenanceError("malformed Cursor provenance state") from error
     runtime_ids = [item["runtime_id"] for item in history]
@@ -820,6 +836,10 @@ def load_cursor_state(path: str) -> dict[str, object] | None:
         last_emitted is not None and last_emitted not in history
     ):
         raise ProvenanceError("malformed Cursor provenance state")
+    active["model"] = canonical_history[history.index(active["model"])]
+    if last_emitted is not None:
+        state["last_emitted"] = canonical_history[history.index(last_emitted)]
+    state["history"] = canonical_history
     return state
 
 

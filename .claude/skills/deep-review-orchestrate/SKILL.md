@@ -28,6 +28,13 @@ another human reviewer.
   `jq`). It lists rounds and comment URLs, not verdicts. Resume an interrupted
   addressing pass only after establishing that its owner stopped. A self-review
   is not a fresh review.
+- Read the owner issue's `Root PR: #N` and `Generation: k` using `address-deep-review`'s
+  **Follow-up PRs and chain length** policy, tracing legacy links rather than resetting the
+  count. Record `root PR #N, generation k` in every address record. Fix in place on follow-up
+  PRs: confirmed should-address findings inside the PR's own diff, including preferences,
+  stay in that PR and never become new issues. Only out-of-diff findings or must-address
+  findings needing a separate change may be filed. The generation cap sends generation 3
+  or more to the root's single steward batch, not another ordinary follow-up issue.
 - Include any unposted rounds from the handoff and
   `~/.local/state/deep-review/<owner>-<repo>/<PR>-run*` when numbering. Advance the number once
   per review-and-address round, even if nothing posts. Never reset the round
@@ -114,8 +121,9 @@ The marker's first line after the header reads `Tier: <tier> (risk <rating>:
 <reason>; commitment <rating>: <reason>; complexity <rating>: <reason>)`, or
 names the `Review tier:` comment that set it.
 
-When the round has no `must` and no `should` `defect` finding, file the rest and
-stop clean on that head; that is the whole review. Otherwise the review becomes
+When the round has no `must` and no `should` `defect` finding, and none the
+follow-up policy fixes in place, file the rest where that policy permits and stop
+clean on that head; that is the whole review. Otherwise the review becomes
 `full`: address the round as step 4 says, record `Tier: full (raised from <tier>:
 <finding>)` in the response, count it as round 1, and continue under the full
 loop's cap. A glance review that finds the diff doesn't fit its low ratings
@@ -160,10 +168,12 @@ a fresh assessment subagent, and never set a lower tier than before.
 4. Follow `address-deep-review` to verify and act on every finding, run checks,
    commit fixes, push, and record the response. Recheck that the PR is open
    immediately before pushing; use new commits and a plain push to its head branch.
-   Fix `preference` findings only in a round that also commits a fix for a
+   Except for the follow-up fix-in-place policy above, fix `preference` findings only in a
+   round that also commits a fix for a
    `must` or `defect` finding; otherwise file them, so a round with nothing
    wrong pushes nothing and stops on a reviewed head. On the cap round, fix only
-   must-address findings; file the rest. Check again for a
+   must-address findings; file the rest only where that policy permits, otherwise defer
+   in-diff should findings to the author on this PR. Check again for a
    peer response before posting yours. Report the round number, outcomes, and
    pushed SHA or `none`. Retain rejected fixes as a patch for handoff.
 5. Fetch and compare local HEAD, the remote branch tip, and the PR head again
@@ -184,8 +194,9 @@ themselves because its checkout is temporary.
 
 - A pushed commit, rebase, or externally moved head needs another fresh review.
   Compare against the SHA recorded before dispatch, never the marker's header.
-  Under step 4's rule only a round that fixes a `must` or `defect` finding pushes,
-  so a round whose findings are all `preference` ends the loop.
+  Under step 4's rule only a round that fixes a `must` or `defect` finding, or an
+  in-diff should on a follow-up PR, pushes. A preference-only round ends the loop
+  only when the follow-up fix-in-place policy does not require a fix or deferral.
 - Stop clean only when the round pushed nothing, the head is still the reviewed
   SHA, every finding is accounted for, nothing is deferred, and checks pass.
   An escalation is not a clean stop. Before stopping, read every prior response
@@ -201,7 +212,8 @@ themselves because its checkout is temporary.
   context. Finish the current addressing pass when safe; stop immediately if
   ownership or the design itself is in question.
 - At the round cap, stop. If the last round changed the head, call it unreviewed.
-  File remaining non-must findings rather than making more unreviewed fixes.
+  File remaining non-must findings only where the follow-up policy permits; defer
+  in-diff should findings on follow-up PRs to the author without a new issue.
 
 After a cap handoff, run one fresh, read-only certification pass only if the author
 explicitly asks for certification and names the unchanged head. Zero findings
