@@ -108,8 +108,17 @@ export function createSessionToken(email: string): Promise<string> {
   return signToken(email, "session", SESSION_TTL);
 }
 
-export function verifySessionToken(token: string): Promise<{ email: string } | null> {
-  return verifyToken(token, "session");
+/**
+ * Verify a session cookie's token. Besides the signature and expiry, the
+ * email must still be on the editor allowlist (`isAllowedEditor`), so
+ * removing an editor from `ADMIN_EMAILS` ends their session on the next
+ * request instead of when the 7-day token expires. The middleware and
+ * `getSession()` both come through here.
+ */
+export async function verifySessionToken(token: string): Promise<{ email: string } | null> {
+  const session = await verifyToken(token, "session");
+  if (!session || !isAllowedEditor(session.email)) return null;
+  return session;
 }
 
 export async function getSession(): Promise<{ email: string } | null> {
@@ -150,4 +159,18 @@ export function getAllowedEditorEmails(): string[] {
     .map((email) => email.trim().toLowerCase())
     .filter((email) => email.length > 0);
   return [...new Set(normalized)];
+}
+
+/**
+ * Whether `email` may hold a session on this site: it's on the allowlist
+ * (compared trimmed and lowercased). An empty allowlist means "no
+ * lockdown configured": accept anyone in dev (the request route sends
+ * links to anyone there, and dev-login signs in a sentinel), but fail
+ * CLOSED in production, so a misconfigured or decommissioned site neither
+ * mints nor honors sessions.
+ */
+export function isAllowedEditor(email: string): boolean {
+  const allowlist = getAllowedEditorEmails();
+  if (allowlist.length === 0) return process.env.NODE_ENV !== "production";
+  return allowlist.includes(email.trim().toLowerCase());
 }

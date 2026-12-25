@@ -21,6 +21,11 @@ finds no new one.
 
 ## Unreleased
 
+- major: Export only the modules the shell imports, instead of every file
+  in `dist/`. A site that imports anything else from the package no longer
+  builds; the shell itself doesn't change.
+- patch: End an editor's session as soon as they're removed from
+  `ADMIN_EMAILS`, instead of when their 7-day sign-in expires.
 - minor: Raise the `next` peer floor to 15.5.31, past the Next.js image
   optimization RCE (GHSA-2464-fhr4-w9xw) and Server Actions DoS
   (GHSA-p3m5-59mp-jv5r) advisories.

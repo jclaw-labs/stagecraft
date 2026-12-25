@@ -183,6 +183,25 @@ describe("the artist-repo shell", () => {
     }
   });
 
+  // The `exports` map is the package's whole public API under semver
+  // (README "Versioning"): only what the shell imports, never `./*`, so
+  // an internal module can move without a major release.
+  it("is the only consumer the package's exports map serves", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(PACKAGE_DIR, "package.json"), "utf8"));
+    const imported = SHELL_CODE_FILES.flatMap((file) => packageBindings(read(file))).map(
+      ({ subpath }) => `./${subpath}`,
+    );
+    expect(Object.keys(pkg.exports).sort()).toEqual(
+      [...new Set([...imported, "./globals.css", "./package.json"])].sort(),
+    );
+    for (const subpath of new Set(imported)) {
+      expect(pkg.exports[subpath], subpath).toEqual({
+        types: `./dist/${subpath.slice(2)}.d.ts`,
+        default: `./dist/${subpath.slice(2)}.js`,
+      });
+    }
+  });
+
   it("keeps the route config Next.js reads statically as literals", () => {
     expect(read("src/app/admin/[[...path]]/page.tsx")).toContain('export const dynamic = "force-dynamic";');
     expect(read("src/app/(public)/[[...slug]]/page.tsx")).toContain("export const dynamicParams = false;");

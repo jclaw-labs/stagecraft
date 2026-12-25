@@ -29,9 +29,45 @@
   "exports": {
     "./globals.css": "./dist/app/globals.css",
     "./package.json": "./package.json",
-    "./*": {
-      "types": "./dist/*.d.ts",
-      "default": "./dist/*.js"
+    "./admin/router": {
+      "types": "./dist/admin/router.d.ts",
+      "default": "./dist/admin/router.js"
+    },
+    "./api/router": {
+      "types": "./dist/api/router.d.ts",
+      "default": "./dist/api/router.js"
+    },
+    "./app/(public)/[[...slug]]/page": {
+      "types": "./dist/app/(public)/[[...slug]]/page.d.ts",
+      "default": "./dist/app/(public)/[[...slug]]/page.js"
+    },
+    "./app/(public)/layout": {
+      "types": "./dist/app/(public)/layout.d.ts",
+      "default": "./dist/app/(public)/layout.js"
+    },
+    "./app/(public)/not-found": {
+      "types": "./dist/app/(public)/not-found.d.ts",
+      "default": "./dist/app/(public)/not-found.js"
+    },
+    "./app/admin/not-found": {
+      "types": "./dist/app/admin/not-found.d.ts",
+      "default": "./dist/app/admin/not-found.js"
+    },
+    "./app/global-not-found": {
+      "types": "./dist/app/global-not-found.d.ts",
+      "default": "./dist/app/global-not-found.js"
+    },
+    "./app/layout": {
+      "types": "./dist/app/layout.d.ts",
+      "default": "./dist/app/layout.js"
+    },
+    "./lib/with-stagecraft": {
+      "types": "./dist/lib/with-stagecraft.d.ts",
+      "default": "./dist/lib/with-stagecraft.js"
+    },
+    "./middleware": {
+      "types": "./dist/middleware.d.ts",
+      "default": "./dist/middleware.js"
     }
   },
   "files": [
