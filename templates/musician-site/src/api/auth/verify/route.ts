@@ -4,7 +4,7 @@ import {
   SESSION_COOKIE,
   SESSION_COOKIE_OPTIONS,
   createSessionToken,
-  getAllowedEditorEmails,
+  isAllowedEditor,
   verifyMagicLinkToken,
 } from "#lib/auth.js";
 
@@ -21,15 +21,8 @@ export async function GET(request: Request) {
 
   // Defense-in-depth (ADR-011): re-check the allowlist at verify time so a
   // link issued to an editor who was since removed can't mint a session.
-  // An empty allowlist means "no lockdown configured": accept in dev (the
-  // request route sends links to anyone there), but fail CLOSED in prod —
-  // a misconfigured or fully-decommissioned site must not mint sessions
-  // from outstanding links.
-  const allowlist = getAllowedEditorEmails();
-  const allowed =
-    allowlist.length === 0
-      ? process.env.NODE_ENV !== "production"
-      : allowlist.includes(result.email.trim().toLowerCase());
+  // `isAllowedEditor` fails closed in prod when no allowlist is set.
+  const allowed = isAllowedEditor(result.email);
   if (!allowed) {
     return NextResponse.redirect(new URL("/admin/login?error=invalid", request.url));
   }

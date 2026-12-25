@@ -4,6 +4,7 @@ import {
   createMagicLinkToken,
   createSessionToken,
   getAllowedEditorEmails,
+  isAllowedEditor,
   verifyMagicLinkToken,
   verifySessionToken,
 } from "./auth.js";
@@ -130,5 +131,63 @@ describe("editor allowlist", () => {
     process.env.ADMIN_EMAILS = "a@x.com, b@y.com";
     process.env.ADMIN_EMAIL = "B@Y.com";
     expect(getAllowedEditorEmails()).toEqual(["a@x.com", "b@y.com"]);
+  });
+});
+
+describe("session allowlist re-check", () => {
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    delete process.env.ADMIN_EMAIL;
+  });
+
+  it("ends a session once its editor is removed from the allowlist", async () => {
+    process.env.ADMIN_EMAILS = "artist@example.com, manager@example.com";
+    const token = await createSessionToken("manager@example.com");
+    expect(await verifySessionToken(token)).toEqual({ email: "manager@example.com" });
+
+    process.env.ADMIN_EMAILS = "artist@example.com";
+    expect(await verifySessionToken(token)).toBeNull();
+  });
+
+  it("matches the session email case-insensitively", async () => {
+    process.env.ADMIN_EMAILS = "Artist@Example.com";
+    const token = await createSessionToken("artist@EXAMPLE.com");
+    expect(await verifySessionToken(token)).toEqual({ email: "artist@EXAMPLE.com" });
+  });
+
+  it("honors the legacy ADMIN_EMAIL var", async () => {
+    process.env.ADMIN_EMAIL = "artist@example.com";
+    const token = await createSessionToken("artist@example.com");
+    expect(await verifySessionToken(token)).toEqual({ email: "artist@example.com" });
+  });
+
+  it("with no allowlist, accepts any session in dev and none in production", async () => {
+    const token = await createSessionToken("dev@localhost");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(await verifySessionToken(token)).toEqual({ email: "dev@localhost" });
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await verifySessionToken(token)).toBeNull();
+  });
+});
+
+describe("isAllowedEditor", () => {
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    delete process.env.ADMIN_EMAIL;
+  });
+
+  it("accepts an allowlisted email, trimmed and lowercased", () => {
+    process.env.ADMIN_EMAILS = "artist@example.com";
+    expect(isAllowedEditor("  Artist@Example.com ")).toBe(true);
+  });
+
+  it("rejects an email that isn't on the allowlist", () => {
+    process.env.ADMIN_EMAILS = "artist@example.com";
+    expect(isAllowedEditor("someone@example.com")).toBe(false);
+  });
+
+  it("fails closed in production when no allowlist is set", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(isAllowedEditor("artist@example.com")).toBe(false);
   });
 });
