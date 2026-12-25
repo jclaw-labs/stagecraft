@@ -112,18 +112,3 @@ describe("proxy: removed editors", () => {
     expect(api.status).toBe(401);
   });
 });
-
-describe("middleware: removed editors", () => {
-  it("turns away a signed session whose editor left the allowlist", async () => {
-    process.env.ADMIN_EMAILS = "artist@example.com, manager@example.com";
-    const token = await createSessionToken("manager@example.com");
-    expect(passedThrough(await middleware(request("/admin/pages", token)))).toBe(true);
-
-    process.env.ADMIN_EMAILS = "artist@example.com";
-    const page = await middleware(request("/admin/pages", token));
-    expect(page.status).toBe(307);
-    expect(page.headers.get("location")).toBe("https://site.test/admin/login");
-    const api = await middleware(request("/api/publish-draft", token));
-    expect(api.status).toBe(401);
-  });
-});
