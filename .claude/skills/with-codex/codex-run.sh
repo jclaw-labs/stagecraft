@@ -70,7 +70,6 @@ if [ -z "$CCR_BIN" ]; then
     exit 1
   fi
 fi
-nc -z 127.0.0.1 3456 || { echo "gateway down; run: ccr start"; exit 1; }
 
 LOCK="$GIT_DIR_ABS/codex-run.lock"
 mkdir "$LOCK" 2>/dev/null || { echo "Codex run already active in $R (or stale lock at $LOCK)"; exit 1; }
@@ -80,6 +79,13 @@ LOGS="${CODEX_RUN_LOG_DIR:-$HOME/.codex-runs/logs}"
 mkdir -p "$LOGS"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)_$(openssl rand -hex 4)"
 LOG="$LOGS/$RUN_ID.log"; LAST="$LOGS/$RUN_ID.last.md"
+RECOVERY="$(dirname "$(realpath "$0")")/ccr-recovery.py"
+# queue-dispatch pauses workers on this name, so print it only when the run ends without a gateway.
+GATEWAY_FAILED='CODEX_GATEWAY_UNAVAILABLE'
+if ! nc -z 127.0.0.1 3456 && ! python3 "$RECOVERY" finish-restart --log "$LOG.recovery"; then
+  echo "$GATEWAY_FAILED: gateway down; use CCR's Node: NODE_OPTIONS=\"\${NODE_OPTIONS:+\$NODE_OPTIONS }--network-family-autoselection-attempt-timeout=2000\" ccr start"
+  exit 1
+fi
 export CODEX_RUN_MODEL="${CODEX_RUN_MODEL:-gpt-6.1-sol}"
 export CODEX_RUN_ENVIRONMENT="local"
 
@@ -102,6 +108,9 @@ REVIEW_RECORDS="$HOME/.local/state/deep-review"
 mkdir -p "$REVIEW_RECORDS"
 ROOTS="\"$GIT_COMMON\",\"$REVIEW_RECORDS\""
 [ "$GIT_DIR_ABS" = "$GIT_COMMON" ] || ROOTS="$ROOTS,\"$GIT_DIR_ABS\""
+SUBSTACK_AGENT_STATE="${SUBSTACK_AGENT_HOME:-$HOME/.substack-agent}"
+# Codex refuses to run any command when a writable root contains a symlink.
+[ ! -d "$SUBSTACK_AGENT_STATE" ] || ROOTS="$ROOTS,\"$(realpath "$SUBSTACK_AGENT_STATE")\""
 IFS=: read -r -a EXTRA <<<"${CODEX_RUN_WRITABLE_ROOTS:-}"
 for p in "${EXTRA[@]}"; do [ -n "$p" ] && ROOTS="$ROOTS,\"$p\""; done
 SANDBOX=(-c 'sandbox_mode="workspace-write"' -c sandbox_workspace_write.network_access=true
@@ -109,14 +118,41 @@ SANDBOX=(-c 'sandbox_mode="workspace-write"' -c sandbox_workspace_write.network_
   -c "sandbox_workspace_write.writable_roots=[$ROOTS]")
 
 cd "$R" || exit 1
-if [ -n "${SESSION:-}" ]; then
-  echo "resume $SESSION in $R log $LOG"
-  ccr Codex -- exec resume "${SANDBOX[@]}" -m "$CODEX_RUN_MODEL" --skip-git-repo-check -o "$LAST" -- "$SESSION" - <"$MSG_FILE" >"$LOG" 2>&1
-else
-  echo "run in $R log $LOG"
-  ccr Codex -- exec "${SANDBOX[@]}" -m "$CODEX_RUN_MODEL" --skip-git-repo-check -C "$R" -o "$LAST" -- - <"$MSG_FILE" >"$LOG" 2>&1
+run_codex() {
+  if [ -n "${SESSION:-}" ]; then
+    echo "resume $SESSION in $R log $LOG"
+    ccr Codex -- exec resume "${SANDBOX[@]}" -m "$CODEX_RUN_MODEL" --skip-git-repo-check -o "$LAST" -- "$SESSION" - <"$MSG_FILE" >"$LOG" 2>&1
+  else
+    echo "run in $R log $LOG"
+    ccr Codex -- exec "${SANDBOX[@]}" -m "$CODEX_RUN_MODEL" --skip-git-repo-check -C "$R" -o "$LAST" -- - <"$MSG_FILE" >"$LOG" 2>&1
+  fi
+}
+provider_failed() {
+  tail -n 8 "$LOG" | grep -Eq '^ERROR: unexpected status (401 Unauthorized|502 Bad Gateway): All target providers failed\., url: http://127\.0\.0\.1:3456/v1/responses([[:space:],]|$)'
+}
+if ! GATEWAY_GENERATION="$(python3 "$RECOVERY" generation)"; then
+  echo "codex-run: warning: recovery bookkeeping unavailable; running Codex without gateway recovery" >&2
+  GATEWAY_GENERATION=''
 fi
+run_codex
 rc=$?
+if [ "$rc" -ne 0 ] && [ -n "$GATEWAY_GENERATION" ] && provider_failed; then
+  echo "codex-run: terminal provider failure; recovering CCR once (failed attempt: $LOG; recovery log: $LOG.recovery)"
+  python3 "$RECOVERY" recover --since "$GATEWAY_GENERATION" --log "$LOG.recovery"
+  recovery_rc=$?
+  if [ "$recovery_rc" -eq 0 ]; then
+    retry_session="$(sed -n 's/^session id: *//p' "$LOG" | head -1)"
+    [ -z "$retry_session" ] || SESSION="$retry_session"
+    LOG="$LOG.retry"; LAST="$LAST.retry"
+    run_codex
+    rc=$?
+  else
+    echo "codex-run: gateway recovery failed (rc=$recovery_rc); not retrying" >&2
+  fi
+fi
+if [ "$rc" -ne 0 ] && provider_failed; then
+  echo "$GATEWAY_FAILED: the gateway could not reach a provider, and this run did not finish"
+fi
 echo "rc=$rc"
 [ -s "$LOG" ] || echo "log is empty: ccr exited before Codex wrote anything"
 grep -m1 'session id:' "$LOG"

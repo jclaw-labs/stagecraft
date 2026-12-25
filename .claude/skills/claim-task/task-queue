@@ -106,6 +106,8 @@ WHITESPACE IS THE CALLER'S JOB: "134 96" becomes [134, 96], not ["134 96"].
 Forgetting is the likeliest bug on this path, so an entry still carrying a space
 is reported against its own issue rather than read past -- reading only the first
 number in it used to hand out an issue whose other blocker was wide open.
+Touches also accepts comma-separated paths within each array entry, with or
+without whitespace after the comma.
 
 What a person typed is read where it can be: a blocked_by entry gives up every
 number in it, so "#134" is 134. An entry with no number in it holds its own issue
@@ -1359,8 +1361,8 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
   # comparison is a path-prefix one, then require the prefix to land on a
   # segment boundary -- without that, "a/b" would swallow "a/bc".
   #
-  # Brace expansion is NOT handled: "rules/{a,b}.mjs" is read as one literal
-  # path that matches nothing. List the files separately.
+  # Brace expansion is NOT handled: "rules/{a,b}.mjs" splits at the comma
+  # into fragments that match neither file. List the files separately.
   # A leading "/" or "./" is what somebody writes when asked for a path in a
   # repo, so strip those too -- "/src/app.ts" and "src/app.ts" naming different
   # files was a lock that silently missed. Every spelling of "the whole repo"
@@ -1403,11 +1405,16 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
   # alone and its real blocker went unreported. An entry carrying more than one
   # number, or whitespace after trimming, is a caller that did not split -- the
   # likeliest normalisation bug here, since the field itself holds "134 96".
-  | map(. + {
-      _touches:    ((.touches // []) | map(norm) | map(select(test("\\S")))),
-      _empty_touches: ((.touches // []) | map(select(norm | test("\\S") | not))),
-      _unsplit_touches: ((.touches // []) | map(trim) | map(select(test("\\s")))),
-      _glob_touches: ((.touches // []) | map(select(norm | test("\\*")))),
+  #
+  # A comma in Touches separates paths like a space does. The blank left by
+  # "a/x," names nothing by design, so only an entry with no path at all stays
+  # blank and is reported.
+  | map(((.touches // []) | map(. as $entry | [split(",")[] | select(test("\\S"))]
+                                | if length == 0 then ($entry | gsub(","; "")) else .[] end)) as $touches | . + {
+      _touches:    ($touches | map(norm) | map(select(test("\\S")))),
+      _empty_touches: ($touches | map(select(norm | test("\\S") | not))),
+      _unsplit_touches: ($touches | map(trim) | map(select(test("\\s")))),
+      _glob_touches: ($touches | map(select(norm | test("\\*")))),
       _blocked_by: ((.blocked_by // [])
                     | map(if type == "string" then [scan("[0-9]+") | tonumber] else [.] end)
                     | flatten),

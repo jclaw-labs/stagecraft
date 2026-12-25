@@ -93,12 +93,25 @@ Also read the finding counts across the PR's rounds. Then take the first branch 
    the local fallback under "Red CI outside the diff" instead.
    - **Clean:** the head is reviewed and goes to `Ready to merge` as usual.
    - **Findings, none of them must-address:** certification has still reviewed that head, so this
-     is a clean stop. File each finding in the tracker as `address-deep-review` routes it. Their
+     is a clean stop. File each finding in the tracker as `address-deep-review` routes it, except
+     those "In-diff findings on a follow-up PR" (below) covers. Their
      rows in the certification response are `deferred`, since certification records every
      finding without fixing it. The `Decision:` record names the filed item for each and says
      the stop is clean. The head may then go to `Ready to merge`.
    - **A must-address finding,** from certification or from the CI comparison: take the extension
      round below if it is available, and close and re-scope if it isn't.
+
+### In-diff findings on a follow-up PR
+
+`address-deep-review`'s **Follow-up PRs and chain length** policy never files an in-diff `should`
+on a follow-up PR. One the round budget leaves unfixed, or that you could neither reproduce nor
+refute, is `deferred` on the PR instead. It needs no person and grants no extension round.
+
+Once a review of the current head leaves no must-address finding open, whether that review was the
+capped round, certification, or the extension's run N+1, list each such finding in the `Decision:`
+record as accepted as is, with the reason and any reproduction you tried. In-diff `consider`
+findings are `declined` with a reason. File no issue for either. That record settles them, so the
+stop is clean and the head may go to `Ready to merge`.
 
 ### The extension round
 
@@ -112,7 +125,7 @@ motivate the extension:
   change, even when the fix lands in a test or file the PR doesn't otherwise touch;
 - none of them repeats a class the loop has already patched twice.
 
-Lesser findings don't bear on these conditions. They are filed as in step 3.
+Lesser findings don't bear on these conditions. They are handled as in step 3.
 
 An extension round is one addressing pass followed by a normal new review run, N+1, of the head it
 pushes. The addressing pass doesn't post a second response to the certification run. The
@@ -233,8 +246,8 @@ For a must- or should-address finding, decide by which mistake costs less:
 
 - **Before the cap, when the fix is small and local:** take it. The next review reads the fix,
   and an unneeded guard costs little.
-- **At the cap, or when the fix is large:** file it in the tracker with the exact reproduction you
-  tried and what blocked it. Record it as `deferred` with the `Decision:` record, and treat the
+- **At the cap, or when the fix is large:** unless "In-diff findings on a follow-up PR" (above)
+  covers it, file it in the tracker with the exact reproduction you tried and what blocked it. Record it as `deferred` with the `Decision:` record, and treat the
   loop as you would any capped state above.
 
 ## Red CI outside the diff
