@@ -187,8 +187,7 @@ describe("POST /api/migrations", () => {
     const body = await res.json() as { site: unknown; jobId: string };
     expect(body.jobId).toBe("job-1");
     expect(body.site).toBeDefined();
-    // Exact data: the route leaves Site.blueprintType out (#445). The field is
-    // @ignore in the schema, so the client omits it and the DB default fills it.
+    // Exact data: Site has no blueprintType column since #445.
     expect(mockCreateSite).toHaveBeenCalledWith({
       data: {
         userId: "user-1",
