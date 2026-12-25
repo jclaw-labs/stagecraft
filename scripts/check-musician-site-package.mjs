@@ -52,7 +52,9 @@ export function minimalAppFiles({ templateTarball, upgradersTarball }) {
       "@types/react-dom": "^19.0.0",
       // TypeScript 6: next 16's own declarations name `URLPattern`, which
       // lib.dom has from 6.0, and `skipLibCheck` stays off below so the
-      // package's declarations are checked too.
+      // package's declarations are checked too. Sites compile with
+      // TypeScript 5 and `skipLibCheck: true`; `check:musician-site-shell`
+      // builds that setup, so this check is deliberately the stricter one.
       typescript: "^6.0.0",
     },
   };

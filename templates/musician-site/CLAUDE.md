@@ -464,6 +464,7 @@ server against an isolated content directory.
 | `e2e/reset.spec.ts`           | Three-stage danger-zone confirm (idle → warned → confirming) + the type-to-confirm gating + the post-reset return to `/admin/welcome`. |
 | `e2e/not-found.spec.ts`       | Admin HTML and RSC payloads carry no public layout or theme; unknown admin and public URLs get their own 404s with status 404. |
 | `e2e/puck-editors.spec.ts`    | Smoke test of every real Puck editor (unit tests mock Puck): the page editor, the tour-dates item and detail template editors, and the item body editor each load, take a block dragged in from the drawer, edit it in the fields panel, save via Publish, and log no console errors or warnings outside its allowlist. The page editor case also drives the `createUsePuck` selectors (block help, drawer filter). Run it after any Puck upgrade. |
+| `e2e/proxy-gate.spec.ts`      | Signed out (empty `storageState`): an admin page redirects to `/admin/login`, a gated API call gets the 401 envelope, and the sign-in page loads. Catches a shell `src/proxy.ts` that Next.js no longer picks up, which `proxy.test.ts` can't see. |
 | `e2e/canvas-matches-public.spec.ts` | The Puck canvas iframe and the public page lay the demo home page out the same at 1280px: body margin and background, plus each Section's position, width, padding and radius. The canvas gets the theme by wrapping its root in `.stagecraft-site` with `AppearanceStyles` (`Editor.tsx`'s `iframe` override). |
 
 **Adding a new spec.** New admin surfaces follow the same pattern:

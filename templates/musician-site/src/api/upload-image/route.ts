@@ -66,7 +66,7 @@ function err(status: number, error: string) {
 }
 
 export async function POST(request: Request) {
-  // Middleware also gates this route, but check session here for the
+  // The proxy also gates this route, but check session here for the
   // authorEmail in production commits (and as defense in depth).
   const session = await getSession();
   if (!session) {

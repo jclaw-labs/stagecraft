@@ -83,6 +83,18 @@ describe("puck.css import boundary", () => {
     );
   });
 
+  // `puck.css` (and `dist/index.css`, the same file) `@import`s Inter from
+  // cdn.puck.run. Under Turbopack a failed `@import` fails the whole CSS
+  // chunk, so a blocked CDN (ad blocker, outage) stopped every editor
+  // loading. `no-external.css` is the same stylesheet without it.
+  it("is always the no-external stylesheet, never the one that @imports a CDN font", () => {
+    const withCdnImport = importers.filter((rel) =>
+      /["']@puckeditor\/core\/(?:puck\.css|dist\/index\.css)["']/.test(fs.readFileSync(path.join(SRC, rel), "utf-8")),
+    );
+    expect(withCdnImport).toEqual([]);
+    expect(importers.length).toBeGreaterThan(0);
+  });
+
   it("recognises the import forms it guards against", () => {
     expect(PUCK_CSS_IMPORT.test('import "@puckeditor/core/puck.css";')).toBe(true);
     expect(PUCK_CSS_IMPORT.test("import '@puckeditor/core/no-external.css';")).toBe(true);

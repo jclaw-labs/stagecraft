@@ -84,7 +84,7 @@ These are the owner's decisions, recorded on the 2026-10 review issues:
 ## 4. Repository Layout
 
 ```
-apps/web/                  Platform app (Next.js 15, App Router)
+apps/web/                  Platform app (Next.js 16, App Router)
   src/app/                 Pages: marketing, /dashboard, /create, /sites/[id], /settings
   src/app/api/             Route handlers (see §5.2)
   src/lib/jobs/            Job handlers: create_site, migrate_site, shared provisioning
@@ -110,7 +110,7 @@ docs/
 
 ### 5.1 Runtime
 
-- Next.js 15 (App Router), React 19, TypeScript, deployed on Netlify.
+- Next.js 16 (App Router), React 19, TypeScript, deployed on Netlify.
   The Cloudflare Worker build was dropped in #464.
 - Postgres through Prisma (`packages/db`); production runs on Neon.
 - Sign-in is NextAuth with the GitHub provider and database sessions
@@ -211,7 +211,7 @@ detailed guide; this section is the overview.
 
 ### 7.1 Stack
 
-- Next.js 15 (App Router), React 19, TypeScript.
+- Next.js 16 (App Router), React 19, TypeScript.
 - Puck (`@puckeditor/core`) for visual editing of pages and layouts.
 - Files only, no database. Content is JSON under `src/content/`; uploaded
   images are under `public/images/`.

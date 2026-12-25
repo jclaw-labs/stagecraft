@@ -118,6 +118,12 @@ export const TEMPLATE_SKIP_FILES = new Set([
   "vitest.setup.ts",
   // Fixtures that only the template's unit tests import.
   "test-fixtures.ts",
+  // Written by Next.js on every `next dev` / `next build`, and differently
+  // by each since Next 16 (`.next/dev/types` vs `.next/types`). Sites
+  // gitignore it: shipped, a build's rewrite would read as a customization
+  // and block upgrade_site. `next dev` also writes `AGENTS.md`.
+  "next-env.d.ts",
+  "AGENTS.md",
 ]);
 
 /**
