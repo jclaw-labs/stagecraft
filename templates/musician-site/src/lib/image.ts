@@ -147,7 +147,7 @@ export async function generateImageVariants(
   // `Content-Disposition: attachment` header on raw SVG responses
   // would also prevent top-level navigation rendering entirely (the
   // attack vector where the artist clicks the bare image URL); that's
-  // a separate Next.js middleware change.
+  // a separate Next.js proxy change.
   // ICO bytes are opaque binary; DOMPurify is XML-only, so the
   // sanitiser is SVG-only. ICO has no known JS-execution vector
   // through the standard `<link rel="icon">` surface.

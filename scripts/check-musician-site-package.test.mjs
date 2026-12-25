@@ -10,7 +10,7 @@ describe("minimalAppFiles", () => {
     expect(pkg.dependencies).toMatchObject({
       "@jclaw-labs/musician-site": "file:/p/t.tgz",
       "@jclaw-labs/content-upgraders": "file:/p/u.tgz",
-      next: "^15.5.31",
+      next: "^16.5.3",
     });
   });
 

@@ -53,7 +53,7 @@ export type SanitiseSvgResult = {
  * Defense-in-depth: sanitise on the way in. A future
  * `Content-Disposition: attachment` header on raw SVG responses
  * would prevent top-level navigation rendering entirely; that's a
- * separate Next.js middleware change.
+ * separate Next.js proxy change.
  *
  * Implementation
  * --------------

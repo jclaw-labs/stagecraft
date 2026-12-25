@@ -173,7 +173,7 @@ describe("public catch-all — generateMetadata", () => {
       postsCollectionDef,
     );
     const metadata = await metadataFor(["news", "behind-the-record"]);
-    expect(metadata.metadataBase?.href).toBe("https://juneharlow.example/");
+    expect(String(metadata.metadataBase)).toBe("https://juneharlow.example/");
     expect(metadata.openGraph?.images).toEqual([
       { url: "/images/post/abc1234567890def/1600.webp", alt: "Studio shot" },
     ]);

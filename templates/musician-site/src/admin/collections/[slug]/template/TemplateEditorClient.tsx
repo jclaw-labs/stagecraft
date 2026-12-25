@@ -22,7 +22,9 @@
 "use client";
 
 import { Puck, Render, type Data } from "@puckeditor/core";
-import "@puckeditor/core/puck.css";
+// No-external: puck.css @imports Inter from cdn.puck.run, and under
+// Turbopack a failed @import fails the chunk and the whole editor.
+import "@puckeditor/core/no-external.css";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

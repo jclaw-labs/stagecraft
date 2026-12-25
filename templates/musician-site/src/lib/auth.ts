@@ -15,9 +15,10 @@ type TokenType = "magic-link" | "session";
  * uses internally; deriving one from the other saves provisioning a
  * second env var on every site.
  *
- * Uses Web Crypto's HMAC-SHA256 (rather than `node:crypto`) so this
- * code runs in the Edge runtime — middleware.ts imports
- * `verifySessionToken` from here and runs on Edge.
+ * Uses Web Crypto's HMAC-SHA256 (rather than `node:crypto`), which
+ * every runtime has: `proxy.ts` imports `verifySessionToken` from here
+ * (it ran on Edge as Next.js 15 middleware; Next.js 16's proxy runs on
+ * Node.js).
  *
  * Domain-separation tag `"magic-link/v1"` future-proofs the derivation
  * — if we ever need to rotate the magic-link secret independent of the
@@ -112,7 +113,7 @@ export function createSessionToken(email: string): Promise<string> {
  * Verify a session cookie's token. Besides the signature and expiry, the
  * email must still be on the editor allowlist (`isAllowedEditor`), so
  * removing an editor from `ADMIN_EMAILS` ends their session on the next
- * request instead of when the 7-day token expires. The middleware and
+ * request instead of when the 7-day token expires. The proxy and
  * `getSession()` both come through here.
  */
 export async function verifySessionToken(token: string): Promise<{ email: string } | null> {

@@ -206,14 +206,14 @@ function shellBundle(version: string): TemplateFile[] {
             version: "0.0.1",
             private: true,
             stagecraft: { shellVersion: 1 },
-            dependencies: { "@jclaw-labs/musician-site": version, next: "^15.5.27", react: "^19.0.0", "react-dom": "^19.0.0" },
+            dependencies: { "@jclaw-labs/musician-site": version, next: "^16.5.3", react: "^19.0.0", "react-dom": "^19.0.0" },
           },
           null,
           2,
         ) + "\n",
     },
     { path: "next.config.ts", content: `import { withStagecraft } from "@jclaw-labs/musician-site/config"; // ${version}\nexport default withStagecraft({});\n` },
-    { path: "src/middleware.ts", content: 'export { middleware } from "@jclaw-labs/musician-site/middleware";\n' },
+    { path: "src/proxy.ts", content: 'export { proxy } from "@jclaw-labs/musician-site/proxy";\n' },
     { path: "src/app/layout.tsx", content: 'export { default } from "@jclaw-labs/musician-site/layout";\n' },
     { path: "src/app/api/[...path]/route.ts", content: 'export { GET, POST } from "@jclaw-labs/musician-site/api";\n' },
     { path: "tsconfig.json", content: '{ "compilerOptions": {} }\n' },
@@ -336,7 +336,9 @@ describe("handleUpgradeSite — a clean site", () => {
     expect(files["src/app/admin/page.tsx"]).toBeUndefined();
     expect(files["eslint.config.mjs"]).toBeUndefined();
     expect(files["src/app/api/[...path]/route.ts"]).toContain("@jclaw-labs/musician-site/api");
-    expect(files["src/middleware.ts"]).toContain("@jclaw-labs/musician-site/middleware");
+    expect(files["src/proxy.ts"]).toContain("@jclaw-labs/musician-site/proxy");
+    // The copy's old middleware goes: Next.js 16 refuses a middleware beside a proxy.
+    expect(files["src/middleware.ts"]).toBeUndefined();
     expect(files["src/content/pages/home.json"]).toBe('{"title":"Home"}\n');
     expect(files["src/content/pages/_collection.json"]).toBe(COLLECTION_V1);
     expect(files["public/images/hero.txt"]).toBe("image\n");
@@ -348,7 +350,7 @@ describe("handleUpgradeSite — a clean site", () => {
     expect(stamp.packageVersion).toBe("1.0.0");
     expect(stamp.createdAt).toBe("2026-05-01T00:00:00.000Z");
     expect(Object.keys(stamp.manifest).sort()).toEqual(
-      ["next.config.ts", "package.json", "src/app/api/[...path]/route.ts", "src/app/layout.tsx", "src/middleware.ts", "tsconfig.json"],
+      ["next.config.ts", "package.json", "src/app/api/[...path]/route.ts", "src/app/layout.tsx", "src/proxy.ts", "tsconfig.json"],
     );
     expect(files[".github/dependabot.yml"]).toContain("@jclaw-labs/musician-site");
     expect(files[SITE_AUTOMERGE_WORKFLOW_PATH]).toContain("Dependabot auto-merge");
@@ -612,7 +614,7 @@ describe("handleUpgradeSite — re-runs and later majors", () => {
     repo.branches.set("stagecraft/upgrade", repo.branches.get("main")!);
 
     expect(await runJob()).toMatchObject({ success: true, data: { pullRequest: { action: "opened" } } });
-    expect(repo.files("stagecraft/upgrade")["src/middleware.ts"]).toContain("@jclaw-labs/musician-site/middleware");
+    expect(repo.files("stagecraft/upgrade")["src/proxy.ts"]).toContain("@jclaw-labs/musician-site/proxy");
   });
 
   it("opens a new pull request for the next major once the first upgrade is merged", async () => {

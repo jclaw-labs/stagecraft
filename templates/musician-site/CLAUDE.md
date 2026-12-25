@@ -4,7 +4,7 @@ Conventions for the musician-site template per ADR-007.
 
 ## Stack
 
-- Next.js 15 (App Router)
+- Next.js 16 (App Router)
 - React 19
 - Puck (`@puckeditor/core`) — visual block editor at `/admin`
 - Files only; no database. Content lives in the site's `src/content/`;
@@ -52,10 +52,10 @@ apart from `cli/` still needs a bundler (it imports `next/*` and CSS), so:
 ## The artist-repo shell
 
 `../musician-site-shell/` is what an artist repo holds besides its
-content (ADR-016 §1): about ten files under `src/app/`, `src/middleware.ts`
+content (ADR-016 §1): about ten files under `src/app/`, `src/proxy.ts`
 and `next.config.ts`, each re-exporting from this package, plus the route
 config Next.js reads statically (`dynamic`, `dynamicParams`, the
-middleware `matcher`) as literals, and the starter content in
+proxy `matcher`) as literals, and the starter content in
 `src/content/`. It depends on this package through `file:../musician-site`;
 its `.npmrc` (`install-links`) makes npm install a packed copy of `dist/`
 with the package's dependencies beside it, as a site installs from npm.
@@ -476,9 +476,9 @@ hand-mirrored strings.
 
 ## Authentication (ADR-007 §4)
 
-One or more allowed editor emails per site (the editor allowlist), gated by middleware. Magic-link flow:
+One or more allowed editor emails per site (the editor allowlist), gated by the proxy. Magic-link flow:
 
-1. Visit `/admin` → middleware redirects to `/admin/login`
+1. Visit `/admin` → the proxy redirects to `/admin/login`
 2. Enter email → POST `/api/auth/request` → token emailed
 3. Click email link → GET `/api/auth/verify?token=...` → session cookie set, redirect to `/admin`
 
@@ -493,7 +493,7 @@ One or more allowed editor emails per site (the editor allowlist), gated by midd
 
 **Cookie:** `mc_session`, HttpOnly, SameSite=Lax, 7-day max age. `Secure` flag set in production.
 
-Middleware (`src/middleware.ts`) gates all of `/admin` and `/api` except `PUBLIC_PATHS` (`/admin/login`, `/api/auth/*`, `/api/contact`). Gated API paths return 401; pages redirect. Admin API handlers also check `getSession()` themselves (defence in depth), and a new one should too. A new endpoint is a handler module under `src/api/` plus its pattern in `src/api/router.ts`.
+The proxy (`src/proxy.ts`, Next.js 16's name for middleware) gates all of `/admin` and `/api` except `PUBLIC_PATHS` (`/admin/login`, `/api/auth/*`, `/api/contact`). Gated API paths return 401; pages redirect. Admin API handlers also check `getSession()` themselves (defence in depth), and a new one should too. A new endpoint is a handler module under `src/api/` plus its pattern in `src/api/router.ts`.
 
 **Server-side session access:** `getSession()` from `#lib/auth` reads the cookie and verifies it. Use it in Server Components and route handlers.
 

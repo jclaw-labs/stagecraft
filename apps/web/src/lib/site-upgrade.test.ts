@@ -39,6 +39,7 @@ describe("path classes", () => {
     "src/app/page.tsx",
     "src/admin/pages/page.tsx",
     "src/api/collections/route.ts",
+    "src/proxy.ts",
     "src/middleware.ts",
     "next.config.ts",
   ])(

@@ -4,7 +4,7 @@
  *   /admin/collections/new
  *
  * Server component: gates on the session (redirect to /admin/login when
- * absent — defense-in-depth alongside the middleware), then renders the
+ * absent — defense-in-depth alongside the proxy), then renders the
  * AdminShell chrome around the client `NewCollectionForm`. The form
  * POSTs to `/api/collections` and routes to the new collection on
  * success.

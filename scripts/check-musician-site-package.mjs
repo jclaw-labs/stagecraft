@@ -42,7 +42,7 @@ export function minimalAppFiles({ templateTarball, upgradersTarball }) {
     dependencies: {
       "@jclaw-labs/content-upgraders": `file:${upgradersTarball}`,
       "@jclaw-labs/musician-site": `file:${templateTarball}`,
-      next: "^15.5.31",
+      next: "^16.5.3",
       react: "^19.0.0",
       "react-dom": "^19.0.0",
     },
@@ -50,7 +50,10 @@ export function minimalAppFiles({ templateTarball, upgradersTarball }) {
       "@types/node": "^22.0.0",
       "@types/react": "^19.0.0",
       "@types/react-dom": "^19.0.0",
-      typescript: "^5.7.0",
+      // TypeScript 6: next 16's own declarations name `URLPattern`, which
+      // lib.dom has from 6.0, and `skipLibCheck` stays off below so the
+      // package's declarations are checked too.
+      typescript: "^6.0.0",
     },
   };
   const tsconfig = {

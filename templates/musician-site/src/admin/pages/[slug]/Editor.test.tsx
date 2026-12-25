@@ -52,7 +52,7 @@ vi.mock("@puckeditor/core", () => ({
     <T,>(selector: (state: { dispatch: () => void; selectedItem: null }) => T) =>
       selector({ dispatch: () => {}, selectedItem: null }),
 }));
-vi.mock("@puckeditor/core/puck.css", () => ({}));
+vi.mock("@puckeditor/core/no-external.css", () => ({}));
 
 import { PAGES_FIELD_IDS } from "#lib/collections/field-ids.js";
 import type { Item } from "#lib/collections/schema.js";

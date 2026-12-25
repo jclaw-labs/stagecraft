@@ -10,7 +10,9 @@
 "use client";
 
 import { Puck, type Data } from "@puckeditor/core";
-import "@puckeditor/core/puck.css";
+// No-external: puck.css @imports Inter from cdn.puck.run, and under
+// Turbopack a failed @import fails the chunk and the whole editor.
+import "@puckeditor/core/no-external.css";
 import { useCallback, useMemo, useState } from "react";
 
 import { AdminAccountButton } from "#components/admin/AdminAccountButton.js";

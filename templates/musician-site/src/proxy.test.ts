@@ -5,7 +5,7 @@ import { createSessionToken, SESSION_COOKIE } from "#lib/auth.js";
 
 import { ADMIN_ROUTES } from "./admin/router.js";
 import { API_ROUTES } from "./api/router.js";
-import { config, isPublicPath, middleware } from "./middleware.js";
+import { config, isPublicPath, proxy } from "./proxy.js";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -58,26 +58,26 @@ describe("isPublicPath", () => {
   });
 });
 
-describe("middleware", () => {
+describe("proxy", () => {
   it("matches all of /admin and /api", () => {
     expect(config.matcher).toEqual(["/admin/:path*", "/api/:path*"]);
   });
 
   it("lets public paths through without a session", async () => {
-    expect(passedThrough(await middleware(request("/admin/login")))).toBe(true);
-    expect(passedThrough(await middleware(request("/api/contact")))).toBe(true);
-    expect(passedThrough(await middleware(request("/api/auth/verify")))).toBe(true);
+    expect(passedThrough(await proxy(request("/admin/login")))).toBe(true);
+    expect(passedThrough(await proxy(request("/api/contact")))).toBe(true);
+    expect(passedThrough(await proxy(request("/api/auth/verify")))).toBe(true);
   });
 
   it("redirects a gated admin page to sign-in without a session", async () => {
-    const res = await middleware(request("/admin/pages"));
+    const res = await proxy(request("/admin/pages"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://site.test/admin/login");
   });
 
   it("answers a gated API path with a 401 without a session", async () => {
     for (const pathname of ["/api/publish-draft", "/api/collections/shows/items", "/api/not-an-endpoint"]) {
-      const res = await middleware(request(pathname));
+      const res = await proxy(request(pathname));
       expect(res.status).toBe(401);
       expect(await res.json()).toEqual({
         ok: false,
@@ -88,27 +88,27 @@ describe("middleware", () => {
   });
 
   it("rejects a forged session cookie", async () => {
-    expect((await middleware(request("/api/publish-draft", "forged"))).status).toBe(401);
+    expect((await proxy(request("/api/publish-draft", "forged"))).status).toBe(401);
   });
 
   it("lets gated paths through with a valid session", async () => {
     const token = await createSessionToken("artist@example.com");
-    expect(passedThrough(await middleware(request("/admin/pages", token)))).toBe(true);
-    expect(passedThrough(await middleware(request("/api/publish-draft", token)))).toBe(true);
+    expect(passedThrough(await proxy(request("/admin/pages", token)))).toBe(true);
+    expect(passedThrough(await proxy(request("/api/publish-draft", token)))).toBe(true);
   });
 });
 
-describe("middleware: removed editors", () => {
+describe("proxy: removed editors", () => {
   it("turns away a signed session whose editor left the allowlist", async () => {
     process.env.ADMIN_EMAILS = "artist@example.com, manager@example.com";
     const token = await createSessionToken("manager@example.com");
-    expect(passedThrough(await middleware(request("/admin/pages", token)))).toBe(true);
+    expect(passedThrough(await proxy(request("/admin/pages", token)))).toBe(true);
 
     process.env.ADMIN_EMAILS = "artist@example.com";
-    const page = await middleware(request("/admin/pages", token));
+    const page = await proxy(request("/admin/pages", token));
     expect(page.status).toBe(307);
     expect(page.headers.get("location")).toBe("https://site.test/admin/login");
-    const api = await middleware(request("/api/publish-draft", token));
+    const api = await proxy(request("/api/publish-draft", token));
     expect(api.status).toBe(401);
   });
 });

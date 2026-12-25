@@ -56,7 +56,7 @@ export const CODE_PATH_PREFIXES = [
 ] as const;
 
 /** Our code in a site, as single files at fixed paths. */
-export const CODE_PATH_FILES = ["src/middleware.ts", "next.config.ts"] as const;
+export const CODE_PATH_FILES = ["src/proxy.ts", "src/middleware.ts", "next.config.ts"] as const;
 
 /** Lockfiles: never a customization, and the upgrade deletes them (sites ship none). */
 export const LOCKFILE_NAMES = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"] as const;
