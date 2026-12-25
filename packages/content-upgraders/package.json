@@ -2,6 +2,7 @@
   "name": "@jclaw-labs/content-upgraders",
   "version": "1.0.0-rc.0",
   "description": "Upgrades Stagecraft musician-site content from one collection schemaVersion to the next.",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
