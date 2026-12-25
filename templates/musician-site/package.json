@@ -2,6 +2,7 @@
   "name": "@jclaw-labs/musician-site",
   "version": "1.0.0-rc.0",
   "description": "The Stagecraft musician site: public renderer, /admin CMS, API routes and content pipeline for Next.js.",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
