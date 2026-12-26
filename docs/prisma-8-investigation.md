@@ -232,13 +232,14 @@ code, so the port should not change it.
 | --- | --- | --- |
 | Retain 6 briefly | No client/migration churn now; two narrowly justified exceptions and a dated risk review remain | **Chosen interim path**, issue #522 |
 | Upgrade to 7.10.1 and stop there | Config/generator/driver/toolchain/deployment work while effect remains and mysql2 adds a finding; possible second port later | **Skip as a security-only bridge** on current evidence |
-| 6 → 7 → 8, route by route | Prisma's incremental guide runs 7 and 8 side by side on one database and keeps the app shippable throughout, but starts only from 7. Costs two migrations, both clients installed meanwhile, and a 7 step that fails today's audit gate on mysql2 | **Not chosen now**; issue #522 rechecks it |
+| 6 → 7 → 8, route by route | Prisma's incremental guide runs 7 and 8 side by side on one database and keeps the app shippable throughout, but starts only from 7. Costs two migrations, both clients installed meanwhile, and a side-by-side phase that installs the 8 CLI beside 7.10.1, so its scratch tree fails today's audit gate on both tar and mysql2 | **Not chosen now**; issue #522 rechecks it |
 | Direct 6 → 8 after gates | One migration, but the guide rewrites every query in one pass and has no route-by-route path from 6. Largest single change: 91 calls/37 source files, Auth.js, transport, migrations/guard/CI, audits and real Netlify measurements | **Working longer-term path**, issue #523; no tar exception or override |
 
-Direct 8 is the working route because both routes are blocked by the audit gate
-today, and direct avoids migrating twice. The incremental route becomes the better
-choice if a 7.x release passes the gate before an 8.x one does, or if the one-pass
-query change proves too large to review safely. With direct 8, only preparation
+Direct 8 is the working route because it avoids migrating twice and has less to
+clear at the audit gate: it needs an 8.x release that passes, while the
+incremental route needs both a 7.x and an 8.x that do. The incremental route
+becomes the better choice if the one-pass query change proves too large to review
+safely. With direct 8, only preparation
 (toolchain, migration guard, Auth.js decision) can land in separate PRs; the query
 cutover is one change.
 
