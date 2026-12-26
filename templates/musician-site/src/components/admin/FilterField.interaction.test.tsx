@@ -951,6 +951,23 @@ describe("FilterField — stable clause keys", () => {
     expect((literalInputsAfter[0] as HTMLInputElement).value).toBe("Lyon");
   });
 
+  it("mints a stable id for a clause added by an external value change", () => {
+    const paris = { field: "f_city", op: "equals", value: { kind: "literal", value: "Paris" } } as const;
+    const lyon = { ...paris, value: { kind: "literal", value: "Lyon" } } as const;
+    const onChange = vi.fn();
+    const view = (value: Filter) => (
+      <FilterField value={value} onChange={onChange} sourceDef={SOURCE_DEF} />
+    );
+    const { rerender } = render(view({ all: [paris] }));
+    rerender(view({ all: [paris, lyon] }));
+    const lyonInput = screen.getAllByLabelText("Literal value")[1];
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove clause" })[0]!);
+    rerender(view(onChange.mock.calls.at(-1)?.[0] as Filter));
+
+    expect(screen.getByLabelText("Literal value")).toBe(lyonInput);
+  });
+
   it("editing a clause's content keeps the input element stable", async () => {
     const filter: Filter = {
       all: [

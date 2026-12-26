@@ -84,29 +84,38 @@ export function useDeployStatus(publishedAt: number | null): DeployStatus | null
     let cancelled = false;
     const start = Date.now();
 
-    async function tick(): Promise<boolean> {
+    // Polls can overlap when a request outlives the interval, so the first
+    // terminal result ends the run: a slower, older response must not put a
+    // finished deploy back in flight.
+    function settle(terminal: DeployStatus) {
+      cancelled = true;
+      clearInterval(interval);
+      setStatus(terminal);
+    }
+
+    async function tick(): Promise<void> {
       try {
         const res = await fetch("/api/publish-status", { cache: "no-store" });
-        if (!res.ok) return false;
+        if (!res.ok) return;
         const body = (await res.json()) as DeployStatusBody | { ok: false };
-        if (!("deploy" in body)) return false;
+        if (!("deploy" in body)) return;
         const { deploy } = body;
-        if (cancelled) return true;
+        if (cancelled) return;
 
         const deployTime = deploy.createdAt ? Date.parse(deploy.createdAt) : 0;
         // 30s grace for Vercel clock skew / queue ordering.
         const isOurs = !deploy.createdAt || deployTime >= startedAt - 30_000;
 
         if (deploy.state === "ready" && isOurs) {
-          setStatus({ status: "ready" });
-          return true;
+          settle({ status: "ready" });
+          return;
         }
         if (deploy.state === "error" && isOurs) {
-          setStatus({
+          settle({
             status: "error",
             message: deploy.errorMessage ?? "Build failed on the deploy provider",
           });
-          return true;
+          return;
         }
         if (
           (deploy.state === "queued" ||
@@ -122,28 +131,15 @@ export function useDeployStatus(publishedAt: number | null): DeployStatus | null
               : { status: "in_flight", phase: newPhase },
           );
         }
-        return false;
       } catch {
-        return false; // transient — try again next tick
+        // transient — try again next tick
       }
     }
 
     const interval = setInterval(async () => {
-      if (cancelled) {
-        clearInterval(interval);
-        return;
-      }
-      if (await tick()) {
-        clearInterval(interval);
-        return;
-      }
-      if (Date.now() - start > POLL_TIMEOUT_MS) {
-        clearInterval(interval);
-        if (!cancelled) {
-          setStatus((current) =>
-            current?.status === "in_flight" ? { status: "stalled" } : current,
-          );
-        }
+      await tick();
+      if (!cancelled && Date.now() - start > POLL_TIMEOUT_MS) {
+        settle({ status: "stalled" });
       }
     }, POLL_INTERVAL_MS);
 

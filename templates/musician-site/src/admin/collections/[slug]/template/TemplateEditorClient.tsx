@@ -129,7 +129,6 @@ export function TemplateEditorClient({
   // change it holds the pre-refetch tree internally, diverging from
   // the resynced `liveData` on the right. Bumping the key forces a
   // clean mount that picks up the new disk state.
-  //
   const [previousInitialData, setPreviousInitialData] = useState(initialData);
   const [puckMountId, setPuckMountId] = useState(0);
   if (previousInitialData !== initialData) {

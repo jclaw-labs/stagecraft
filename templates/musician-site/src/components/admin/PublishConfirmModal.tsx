@@ -82,9 +82,8 @@ export function PublishConfirmModal({
   // default is publish-everything); the artist unticks to hold items.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Tracks whether the artist has touched the input. Until they do,
-  // the loaded-changes effect keeps the field synced to the
-  // auto-generated default — so the count reflects late-arriving
-  // data. Once they edit, we stop overwriting.
+  // the field shows the auto-generated default for what's ticked.
+  // Once they edit, their text wins until they reset it.
   const [subjectTouched, setSubjectTouched] = useState<boolean>(false);
   const publishButtonRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -153,11 +152,11 @@ export function PublishConfirmModal({
   const selectedCount = selectedLoadedKeys.length;
   const allSelected = canSelect && selectedCount === totalChanges;
   const nothingSelected = canSelect && selectedCount === 0;
-  const subject = subjectTouched
-    ? editedSubject
-    : state.kind === "loaded"
+  const autoSubject =
+    state.kind === "loaded"
       ? defaultSubject(canSelect ? selectedCount : totalChanges)
       : "";
+  const subject = subjectTouched ? editedSubject : autoSubject;
 
   function toggleOne(key: string) {
     setSelected((prev) => {
@@ -218,18 +217,15 @@ export function PublishConfirmModal({
                 Commit message
               </label>
               {/* "Reset" surfaces only when the artist has drifted off
-                  the auto-generated default — clicking it re-seeds the
-                  input. Without it the recovery is "close the modal +
+                  the auto-generated default — clicking it restores the
+                  default. Without it the recovery is "close the modal +
                   re-open"; this is a faster path for an accidental
                   clear or "I changed my mind." */}
               {state.kind === "loaded" &&
-              subject !== defaultSubject(state.changes.length) ? (
+              subject !== autoSubject ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSubject(defaultSubject(state.changes.length));
-                    setSubjectTouched(false);
-                  }}
+                  onClick={() => setSubjectTouched(false)}
                   disabled={isPublishing}
                   style={resetButtonStyle}
                 >

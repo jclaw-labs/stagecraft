@@ -57,8 +57,6 @@ export function SaveBar({
   onSave,
   hint,
 }: SaveBarProps) {
-  // The "Saved" toast auto-dismisses after a short window so the user doesn't
-  // have to manage it. Errors stay visible until the next save attempt.
   const isSaving = status === "saving";
   const canSave = isDirty && !isSaving;
 
@@ -103,6 +101,8 @@ export function SaveBar({
   );
 }
 
+// The "Saved" toast auto-dismisses after a short window so the user doesn't
+// have to manage it. Errors stay visible until the next save attempt.
 function SavedNotice() {
   const [visible, setVisible] = useState(true);
   useEffect(() => {

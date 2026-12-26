@@ -130,11 +130,6 @@ export function FilterField({
   );
   const [previousValue, setPreviousValue] = useState(value);
 
-  // Resync ids when an external value change (raw-JSON edit, undo/
-  // redo, programmatic reset) reshapes the clauses array. Internal
-  // changes go through the emit helpers below, which keep ids in
-  // lockstep with clauses and therefore never trigger the mint path.
-  // Ids that line up by position survive; the rest are minted fresh.
   // Raw-JSON pane local state. Mirrors the v1 textarea's
   // text-vs-parse split so the artist can type partial JSON without
   // having their input snapped back.
@@ -144,12 +139,19 @@ export function FilterField({
 
   if (value !== previousValue) {
     setPreviousValue(value);
+    // Resync ids when an external value change (raw-JSON edit, undo/
+    // redo, programmatic reset) reshapes the clauses array. Internal
+    // changes go through the emit helpers below, which keep ids in
+    // lockstep with clauses and therefore never trigger the mint path.
+    // Ids that line up by position survive; the rest are minted fresh.
     if (clauseIds.length !== clauses.length) {
       setClauseIds(clauses.map((_, index) =>
         clauseIds[index] ?? `c${nextId + index - clauseIds.length}`,
       ));
       setNextId(nextId + Math.max(0, clauses.length - clauseIds.length));
     }
+    // Skip the echo of the pane's own edit, so the artist's formatting
+    // isn't pretty-printed away.
     if (rawEmission === undefined || stringifyFilter(value) !== stringifyFilter(rawEmission)) {
       setRawText(stringifyFilter(value));
       setRawError(null);
@@ -247,8 +249,8 @@ export function FilterField({
             <ClauseRow
               // Synthetic id per clause keeps row controls stably keyed
               // when neighbours are removed mid-edit. Falls back to the
-              // index only during the single render between an external
-              // value change and the resync effect above.
+              // index only in the render pass React discards while the
+              // resync above mints ids for an external value change.
               key={clauseIds[i] ?? `i${i}`}
               clause={clause}
               onChange={(next) => handleChangeClause(i, next)}

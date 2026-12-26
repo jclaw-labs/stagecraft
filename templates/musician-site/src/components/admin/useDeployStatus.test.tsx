@@ -75,3 +75,23 @@ it("stalls after transient polling failures and cleans up on unmount", async () 
   unmount();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("keeps the terminal result when an older, slower poll answers last", async () => {
+  let resolveSlow!: (value: ReturnType<typeof response>) => void;
+  fetchMock.mockImplementationOnce(() => new Promise((resolve) => { resolveSlow = resolve; }));
+  fetchMock.mockResolvedValue(response("ready"));
+  const { result } = renderHook(() => useDeployStatus(publishedAt));
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(result.current).toEqual({ status: "ready" });
+  await act(async () => resolveSlow(response("building")));
+  expect(result.current).toEqual({ status: "ready" });
+});
+
+it("stops polling when the immediate first check is already terminal", async () => {
+  fetchMock.mockResolvedValue(response("ready"));
+  const { result } = renderHook(() => useDeployStatus(publishedAt));
+  await act(async () => {});
+  expect(result.current).toEqual({ status: "ready" });
+  await act(async () => vi.advanceTimersByTimeAsync(9000));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
