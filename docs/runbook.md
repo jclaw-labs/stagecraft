@@ -617,12 +617,12 @@ A site that is a copy of the template (every site today) has no CLI. Its CMS upg
 Releases go out from GitHub Actions (`.github/workflows/release-musician-site.yml`) with npm trusted publishing, so nobody needs an npm token.
 
 1. In one pull request: bump `version` in `templates/musician-site/package.json` and `packages/content-upgraders/package.json` to the same new version, and in `templates/musician-site/CHANGELOG.md` move the `## Unreleased` lines under a `## <version>` heading. Keep source changes out of this pull request: the changelog check wants a new `## Unreleased` line for any change under `templates/musician-site/src`, and here the lines move away. Pick the version from the highest level among those lines (the semver rules are in `templates/musician-site/README.md`). Run `npm install` in `templates/musician-site/` so its lockfile records the new upgraders version.
-2. Merge it. On `main`, the workflow sees a template version that isn't on npm and, in its `verify` job (read-only permissions, all installs and builds):
+2. Merge it. On `main`, the workflow sees a template version that isn't on npm and, in its `verify` job (all installs and builds; its only write permission is on issues, for failure reports):
    - builds a clean copy of the shell on locally packed tarballs, with no lockfile (`npm run check:musician-site-shell`, the pre-publish check);
    - packs both packages with `pack-musician-site --release`, which pins the template to the exact upgraders version;
    - if that version of `@jclaw-labs/content-upgraders` is already on npm, checks that the published files match this commit's pack and fails if they don't.
 
-   Then its `publish` job, the only one with the npm credential, downloads the two tarballs and, with no checkout or install, publishes `@jclaw-labs/content-upgraders` (unless it's already on npm) and `@jclaw-labs/musician-site`. Last, its `tag` job creates the tag `musician-site@<version>` through the GitHub API.
+   Then its `publish` job, the only one with the npm credential, downloads the two tarballs and, with no checkout or install from the repo, publishes `@jclaw-labs/content-upgraders` (unless it's already on npm) and `@jclaw-labs/musician-site`. Last, its `tag` job creates the tag `musician-site@<version>` through the GitHub API. When any of the three jobs fails, it reports to a `Main checks are failing (release-musician-site.yml.<job>)` issue. `publish` and `tag` check out the repo only then, to run the reporter.
 3. A prerelease (`1.1.0-rc.0`) goes to the `rc` dist-tag, anything else to `latest`.
 
 Pushes that change either `package.json` without a version bump run the workflow too, and it stops at "Plan the release" because the version is already on npm.
@@ -675,12 +675,19 @@ A bad merge to `main` under the package, or to the release workflow, ships to ev
    /scripts/check-musician-site-shell.mjs         @jclaw
    /scripts/install-musician-site-shell.mjs       @jclaw
    /apps/web/scripts/generate-template-bundle.mjs @jclaw
+   /.github/actions/report-main-failure/          @jclaw
+   /scripts/report-main-failure.mjs               @jclaw
+   /.claude/skills/steward-task-queue/report-main-failure     @jclaw
+   /.claude/skills/steward-task-queue/resolve-profile         @jclaw
+   /.claude/skills/steward-task-queue/validate-profile        @jclaw
+   /.claude/skills/steward-task-queue/validate-profile-schema @jclaw
+   /.claude/skills/claim-task/issue-fields        @jclaw
    /templates/musician-site-shell/                @jclaw
    /package.json                                  @jclaw
    /tsconfig.json                                 @jclaw
    /package-lock.json                             @jclaw
    /.github/CODEOWNERS                            @jclaw
    ```
-   Here `@jclaw` is the owner's GitHub account; a team or a second account can share review. The scripts (the release scripts import the bundle generator), the shell and the root `package.json`, lockfile and `tsconfig.json` (the upgraders' build extends it) are listed because the workflow's `verify` job runs or installs them; that job has no write or publish permission, but it builds the tarballs that get published.
+   Here `@jclaw` is the owner's GitHub account; a team or a second account can share review. The scripts (the release scripts import the bundle generator), the shell and the root `package.json`, lockfile and `tsconfig.json` (the upgraders' build extends it) are listed because the workflow's `verify` job runs or installs them; that job can't publish or write to the repo's contents, but it builds the tarballs that get published. The `report-main-failure` files, and the vendored scripts they call, are listed because a failed `publish` job runs them while it can still publish to npm. A toolkit sync that changes one of those scripts therefore needs a code owner's approval too.
 2. Settings → Rules → Rulesets → New branch ruleset: target the default branch, enable "Require a pull request before merging" with "Required approvals" at 0 and "Require review from Code Owners" on, so only pull requests touching the paths above need an approval, and enable "Block force pushes". Leave the bypass list empty, or add only the owner.
 3. GitHub doesn't let an author approve their own pull request, so a code owner has to review changes to these paths opened from the owner's own account (agent pull requests included). If that's every pull request, add a second code owner, or put the owner on the ruleset's bypass list and treat a bypass as the review.
