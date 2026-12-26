@@ -4,13 +4,15 @@ Decision date: **2026-12-26**. Owner: issue #508; investigation PR #521.
 The coordinator supplied host evidence at
 `57f560223279d5cfeff09c4134bc51f2155e7e84`, including Next.js 16 from PR #512.
 The worker read the outputs; it did not execute the host experiments. These are
-historical results, not current-head application checks. This PR changes docs
+historical results, not current-head application checks. Review of PR #521 added
+the build-trace, `--omit=dev` and call-count checks. This PR changes docs
 and allowlist rationale only, not dependencies, queries, migrations or exemptions.
 
 ## Decision and follow-ups
 
 **Stay on Prisma 6.19.3 now, skip 7 as a security-only bridge, and gate a later
-direct Prisma 8 port.** Version 8 removes both old advisory findings in scratch
+Prisma 8 port.** Direct 6 → 8 is the working route; the incremental route through
+7 stays open for issue #522 to decide (§4). Version 8 removes both old advisory findings in scratch
 dependency trees but introduces vulnerable `tar`, so the audit gate still fails.
 Smaller minimal bundles do not outweigh that finding, unresolved Auth.js
 compatibility and observed startup risk.
@@ -53,9 +55,15 @@ one requires ≥8.0.2. `npm audit fix` on the CLI-only tree returned 1, leaving
 tar 7.5.24. No override or replacement exception is approved. Locked package
 entries grew from **590 to 975** in the CLI-8 probe.
 
-**Limit:** `npm audit --omit=dev` on the target-manifest probe still lists tar
-and esbuild; why they remain was not traced. Do not call the new exposure
-dev-only. The current allowlisted gate's success does not mean the packages
+`npm audit --omit=dev` still lists tar and esbuild because of Auth.js. Its
+adapter keeps `@prisma/client@6.19.3` in the tree, and that client declares
+`prisma: "*"` as an optional peer, so npm marks the CLI and its dependencies
+`devOptional` rather than `dev`. In a scratch tree without the adapter, tar became
+`dev` and `--omit=dev` exited 0. The current tree has the same effect:
+`--omit=dev` lists all four high packages. The gate runs plain `npm audit`, so
+resolving Auth.js alone would not turn it green.
+
+**Limit:** npm's flags describe installation, not what gets deployed. The current allowlisted gate's success does not mean the packages
 have been fixed.
 
 ### Current exception risk
@@ -68,11 +76,17 @@ effect and adds mysql2 in this experiment.
 The effect advisory concerns untrusted input decoded by affected template-literal
 schemas; fixed 3.x starts at 3.22.1. The deepmerge-ts advisory needs recursive
 object graphs in merging, which plain JSON alone cannot create; fixed starts at
-8.0.0. The current lock/imports support a bounded CLI/config risk assessment for
-6 and trusted project configuration.
+8.0.0.
 
-**Limit:** this is not a complete deployed-bundle/call-graph reachability proof
-or zero-risk assertion. It does not excuse the new tar path. This PR changes
+The allowlist's old note, CLI-time only with trusted config, is **still accurate**
+for 6. A local production build's Next.js traces (38 traces, 1,067 files) contain
+no file from `effect`, `deepmerge-ts`, `@prisma/config` or `prisma`, and the
+server output names none of the first three. No tracked source imports any of the
+four. `drain-jobs` bundles only two local files, because it calls the web app
+over HTTP.
+
+**Limit:** this checked a local build, not the deployed Netlify artifact, and is
+not a zero-risk assertion. It does not excuse the new tar path. This PR changes
 only `reason`/`removeWhen`; both advisory IDs, scopes and exemptions remain.
 
 ## 2. Direct 6 → 8: schema works, application and CI need a port
@@ -86,17 +100,18 @@ guide's Postgres 18 example. One warning: `Site_slug_idx` duplicates unique
 | --- | --- |
 | Schema header | The compatibility reader allows the old generator/datasource URL text, but 8 ignores those settings. Use its new prisma.config.ts for connection/capabilities/output and ship emitted contract JSON/types, not generated PrismaClient. |
 | Table names | No @@map means the exact model name, not automatic snake-case/plural names. All eight PascalCase tables remain: Account, Session, VerificationToken, User, IntegrationAccount, Site, SiteJob, WebhookDelivery. |
-| ESM | DB/web already use ESM; root TS uses ESNext/bundler, strict mode and JSON resolution. Verify contract JSON imports in Next.js and the separate drain function; no demonstrated need to convert the whole monorepo to NodeNext. |
+| ESM | DB/web already use ESM; root TS uses ESNext/bundler, strict mode and JSON resolution. Verify contract JSON imports in Next.js (the drain-jobs function imports no database code); no demonstrated need to convert the whole monorepo to NodeNext. |
 | Minimums | 8.0.1 engines: `^22.18.0 || ^24.11.0 || >=26.0.0`; TS ≥5.9 in the 8 guide. Root Node ≥20 / TS ^5.7 declarations do not guarantee these floors; enforce them for CI/build/runtime. 7.10.1 engines: `^20.19 || ^22.12 || >=24.0`. |
 | Auth/client | Latest Auth.js adapter 2.11.3 peers on @prisma/client (`>=2.26.0 || >=3 || >=4 || >=5 || >=6`), not the new query builder. Resolve adapter compatibility while preserving encrypted account tokens and hashed sessions; replace exported/cached client and generated types. |
 | Transport | Preserve DATABASE_DRIVER, local Postgres and deployed Neon when replacing engine/Neon adapter wiring; it is not a drop-in constructor change. |
 
-The host counted **90 model calls in 37 non-test source files** and **38 test
-files mentioning Prisma**: 16 update, 15 findUnique, 15 findFirst, 11 updateMany,
+The source has **91 model calls in 37 non-test source files** and **38 test
+files mentioning Prisma**: 16 update, 15 findUnique, 15 findFirst, 12 updateMany,
 10 findMany, 9 upsert, 6 deleteMany, 4 delete, 4 create. Special cases: health
 `$queryRaw`, Resend array `$transaction`, webhook interactive transaction and
 P2002 handling (**8 reports sqlState 23505**), three queue atomic increments,
-seed script. Preserve queue ownership checks and the generated-client guard
+seed script. One `updateMany` is the lease heartbeat in
+`packages/queue/src/worker.ts`, split across lines, so a single-line grep misses it. Preserve queue ownership checks and the generated-client guard
 against the removed Site.blueprintType field.
 
 **Limit:** counts scope the port, not measured engineering hours or proof of
@@ -208,20 +223,29 @@ relative comparisons are only directional host evidence. CPU results reinforce
 initialization as a real risk, not a production SLO. Neither version's genuine
 Netlify cold start was measured. Issue #523 requires full ported previews,
 actual artifact sizes, memory, plan limits and verified fresh-instance vs warm
-timings for both the server handler and drain-jobs before adoption.
+timings for the server handler before adoption. `drain-jobs` imports no Prisma
+code, so the port should not change it.
 
 ## 4. Options, costs and recommendation
 
 | Option | Cost/trade-off | Decision |
 | --- | --- | --- |
 | Retain 6 briefly | No client/migration churn now; two narrowly justified exceptions and a dated risk review remain | **Chosen interim path**, issue #522 |
-| Upgrade to 7.10.1 | Config/generator/driver/toolchain/deployment work while effect remains and mysql2 adds a finding; possible second port later | **Skip as a security-only bridge** on current evidence |
-| Direct 8 after gates | Largest scope: 90 calls/37 source files, Auth.js, transport, migrations/guard/CI, audits and real Netlify measurements | **Chosen longer-term path**, issue #523; no tar exception or override |
+| Upgrade to 7.10.1 and stop there | Config/generator/driver/toolchain/deployment work while effect remains and mysql2 adds a finding; possible second port later | **Skip as a security-only bridge** on current evidence |
+| 6 → 7 → 8, route by route | Prisma's incremental guide runs 7 and 8 side by side on one database and keeps the app shippable throughout, but starts only from 7. Costs two migrations, both clients installed meanwhile, and a 7 step that fails today's audit gate on mysql2 | **Not chosen now**; issue #522 rechecks it |
+| Direct 6 → 8 after gates | One migration, but the guide rewrites every query in one pass and has no route-by-route path from 6. Largest single change: 91 calls/37 source files, Auth.js, transport, migrations/guard/CI, audits and real Netlify measurements | **Working longer-term path**, issue #523; no tar exception or override |
+
+Direct 8 is the working route because both routes are blocked by the audit gate
+today, and direct avoids migrating twice. The incremental route becomes the better
+choice if a 7.x release passes the gate before an 8.x one does, or if the one-pass
+query change proves too large to review safely. With direct 8, only preparation
+(toolchain, migration guard, Auth.js decision) can land in separate PRs; the query
+cutover is one change.
 
 **Limit:** costs describe scope, not measured hours. An arbitrary waiting
 period cannot establish maturity. Prefer a patch/minor passing explicit gates.
-The bounded current CLI/config risk assessment stands conditionally; mistaken
-version-specific rationale is corrected without widening exemptions.
+The CLI/config risk note stands; only its claim that the fix needs Prisma 7 was
+wrong, and it is corrected without widening exemptions.
 
 ## Baseline checks and evidence boundary
 
@@ -268,6 +292,7 @@ issues #522/#523. Temporary host directories are deliberately not linked.
 Primary upstream docs consulted December 26, 2026:
 
 - [PostgreSQL 6/7 → 8 guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql)
+- [Incremental PostgreSQL 7 → 8 guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql-incremental)
 - [Prisma 7 alternative](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7)
 - [Supported versions](https://www.prisma.io/docs/orm/supported-versions)
 - [Configuration/compatibility reader](https://www.prisma.io/docs/cli/configuration)
