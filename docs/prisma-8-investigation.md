@@ -21,8 +21,8 @@ compatibility and observed startup risk.
   additional timer or a promise that an 8.0.x patch will be safe by then.
 - **Issue #523** owns the gated port: dependencies/toolchain, auth/queries,
   connections, migration guard/CI, Netlify evidence and deletion of **both** old
-  exceptions after the complete application tree passes the audit gate. It is
-  Triage behind reassessment, not permission to port immediately.
+  exceptions after the complete application tree passes the audit gate.
+  Adoption is gated on reassessment and the implementation criteria.
 
 ## 1. Advisories: old findings clear, but the gate stays red
 
@@ -259,11 +259,7 @@ Test Files  65 passed (65)
 rc=0
 ```
 
-**Limit:** these historical coordinator observations are not this worker's
-new-head application verification. PR evidence separates local current-head
-checks from pending host reruns. Keep issue #508 In progress with its Claim
-until the coordinator checks the revised head and resumes the handoff. No new
-dependency install or Docker run is inferred here.
+These results apply to evidence SHA `57f560223279d5cfeff09c4134bc51f2155e7e84`; PR #521 carries the check evidence for its final head.
 
 ## Sources
 
