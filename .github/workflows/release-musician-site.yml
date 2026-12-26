@@ -47,6 +47,11 @@ concurrency:
 jobs:
   verify:
     name: Check and pack
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -119,7 +124,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # No checkout and no install from the repo: only the tarballs `verify`
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
+
+  # No install from the repo: only the tarballs `verify`
   # built, and an exact npm version.
   publish:
     name: Publish to npm
@@ -129,6 +137,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       id-token: write # npm trusted publishing
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -156,6 +168,14 @@ jobs:
           DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
         run: npm publish "$TARBALL" --tag "$DIST_TAG" --access public
 
+      - uses: actions/checkout@v4
+        if: failure() && github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
+
   tag:
     name: Tag the release
     needs: [verify, publish]
@@ -164,9 +184,20 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write # create the musician-site@<version> tag
+      actions: read
+      pull-requests: read
+      issues: write
     steps:
       - name: Tag the release
         env:
           GH_TOKEN: ${{ github.token }}
           GIT_TAG: ${{ needs.verify.outputs.git_tag }}
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$GIT_TAG" -f sha="$GITHUB_SHA"
+
+      - uses: actions/checkout@v4
+        if: failure() && github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
