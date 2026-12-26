@@ -26,7 +26,7 @@ import { Puck, Render, type Data } from "@puckeditor/core";
 // Turbopack a failed @import fails the chunk and the whole editor.
 import "@puckeditor/core/no-external.css";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { AdminAccountButton } from "#components/admin/AdminAccountButton.js";
 import {
@@ -130,19 +130,13 @@ export function TemplateEditorClient({
   // the resynced `liveData` on the right. Bumping the key forces a
   // clean mount that picks up the new disk state.
   //
-  // `useRef` skips the first mount so Puck doesn't remount on its
-  // own first render. Subsequent `initialData` changes are real
-  // refetches and warrant the remount.
-  const isFirstRun = useRef(true);
+  const [previousInitialData, setPreviousInitialData] = useState(initialData);
   const [puckMountId, setPuckMountId] = useState(0);
-  useEffect(() => {
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
-      return;
-    }
+  if (previousInitialData !== initialData) {
+    setPreviousInitialData(initialData);
     setLiveData(initialData);
     setPuckMountId((id) => id + 1);
-  }, [initialData]);
+  }
 
   const [selectedItemSlug, setSelectedItemSlug] = useState<string | null>(
     previewItems[0]?.slug ?? null,
@@ -154,14 +148,12 @@ export function TemplateEditorClient({
   // resolves to null and the preview pane shows the defensive
   // "Select an item" branch — confusing copy for a state the
   // artist didn't choose.
-  useEffect(() => {
-    if (
-      selectedItemSlug !== null &&
-      !previewItems.some((i) => i.slug === selectedItemSlug)
-    ) {
-      setSelectedItemSlug(previewItems[0]?.slug ?? null);
-    }
-  }, [previewItems, selectedItemSlug]);
+  if (
+    selectedItemSlug !== null &&
+    !previewItems.some((item) => item.slug === selectedItemSlug)
+  ) {
+    setSelectedItemSlug(previewItems[0]?.slug ?? null);
+  }
 
   const selectedItem = useMemo<Item | null>(() => {
     if (!selectedItemSlug) return null;

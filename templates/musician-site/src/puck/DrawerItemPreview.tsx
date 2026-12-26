@@ -37,6 +37,7 @@
 "use client";
 
 import type { ComponentType, CSSProperties, ReactNode } from "react";
+import { Component } from "react";
 
 import type { BlockProps } from "./config.js";
 import { BLOCKS } from "./config.js";
@@ -121,17 +122,30 @@ function PreviewBox({ name }: { name: string }) {
     return <StaticFallback name={name} />;
   }
   const Component = component.render;
-  let rendered: ReactNode;
-  try {
-    rendered = <Component {...component.defaultProps} />;
-  } catch {
-    return <StaticFallback name={name} />;
-  }
   return (
-    <div style={previewBoxStyle} aria-hidden>
-      <div style={scaledStyle}>{rendered}</div>
-    </div>
+    <PreviewErrorBoundary key={name} name={name}>
+      <div style={previewBoxStyle} aria-hidden>
+        <div style={scaledStyle}><Component {...component.defaultProps} /></div>
+      </div>
+    </PreviewErrorBoundary>
   );
+}
+
+class PreviewErrorBoundary extends Component<
+  { name: string; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed
+      ? <StaticFallback name={this.props.name} />
+      : this.props.children;
+  }
 }
 
 function StaticFallback({ name }: { name: string }) {

@@ -65,20 +65,22 @@ type DeployStatusBody = {
  * `null` while `publishedAt` is `null` (no deploy in flight).
  */
 export function useDeployStatus(publishedAt: number | null): DeployStatus | null {
-  const [status, setStatus] = useState<DeployStatus | null>(null);
+  const [status, setStatus] = useState<DeployStatus | null>(() =>
+    publishedAt === null ? null : { status: "in_flight", phase: "queued" },
+  );
+  const [previousPublishedAt, setPreviousPublishedAt] = useState(publishedAt);
+  if (publishedAt !== previousPublishedAt) {
+    setPreviousPublishedAt(publishedAt);
+    setStatus(publishedAt === null ? null : { status: "in_flight", phase: "queued" });
+  }
 
   useEffect(() => {
-    if (publishedAt === null) {
-      setStatus(null);
-      return;
-    }
+    if (publishedAt === null) return;
     // Capture the non-null timestamp into a local so the closures
     // below get a definite value (the dep-array `publishedAt` is
     // typed as `number | null` even though we've narrowed by this
     // point).
     const startedAt = publishedAt;
-    // Fresh trigger — reset to the initial "queued" state and start polling.
-    setStatus({ status: "in_flight", phase: "queued" });
     let cancelled = false;
     const start = Date.now();
 

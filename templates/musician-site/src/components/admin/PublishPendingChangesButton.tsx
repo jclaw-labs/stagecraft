@@ -25,7 +25,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties } from "react";
 
 import {
@@ -68,26 +68,20 @@ export function PublishPendingChangesButton({
    */
   isDegraded?: boolean;
 } = {}) {
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [publishStatus, setStatus] = useState<Status>({ kind: "idle" });
   const deployStatus = useDeployStatus(
-    status.kind === "in_flight" ? status.publishedAt : null,
+    publishStatus.kind === "in_flight" ? publishStatus.publishedAt : null,
   );
 
-  // Reflect deploy-polling terminal states into our local status.
-  // The hook owns the in_flight phase progression; we only lift the
-  // resolved states (ready / error / stalled) so the button label
-  // and a subsequent click-to-republish work off a single state
-  // machine rather than two parallel ones.
-  useEffect(() => {
-    if (status.kind !== "in_flight" || !deployStatus) return;
-    if (deployStatus.status === "ready") {
-      setStatus({ kind: "live", warning: status.warning });
-    } else if (deployStatus.status === "error") {
-      setStatus({ kind: "error", message: deployStatus.message });
-    } else if (deployStatus.status === "stalled") {
-      setStatus({ kind: "stalled", warning: status.warning });
-    }
-  }, [status, deployStatus]);
+  const status: Status = publishStatus.kind !== "in_flight"
+    ? publishStatus
+    : deployStatus?.status === "ready"
+      ? { kind: "live", warning: publishStatus.warning }
+      : deployStatus?.status === "error"
+        ? { kind: "error", message: deployStatus.message }
+        : deployStatus?.status === "stalled"
+          ? { kind: "stalled", warning: publishStatus.warning }
+          : publishStatus;
 
   async function fire(commitSubject: string | null, selection: PublishSelection) {
     setStatus({ kind: "publishing" });

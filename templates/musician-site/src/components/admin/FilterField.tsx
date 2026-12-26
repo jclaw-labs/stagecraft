@@ -21,7 +21,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import {
@@ -123,51 +123,39 @@ export function FilterField({
   // Synthetic per-clause ids used as React keys on each ClauseRow. The
   // `Filter` shape carries no identity — without these, removing the
   // first clause re-keys every row by index and remounts the inputs,
-  // dropping focus mid-edit on rows the artist wasn't touching. The
-  // counter ref is per-FilterField so two inspectors don't collide.
-  // `freshId` is wrapped in useCallback so it's a stable reference —
-  // safe to list in effect deps without re-running the effect every
-  // render.
-  const idCounterRef = useRef(0);
-  const freshId = useCallback(() => `c${++idCounterRef.current}`, []);
-  const [clauseIds, setClauseIds] = useState<string[]>(() => clauses.map(freshId));
+  // dropping focus mid-edit on rows the artist wasn't touching.
+  const [nextId, setNextId] = useState(clauses.length);
+  const [clauseIds, setClauseIds] = useState<string[]>(() =>
+    clauses.map((_, index) => `c${index}`),
+  );
+  const [previousValue, setPreviousValue] = useState(value);
 
   // Resync ids when an external value change (raw-JSON edit, undo/
   // redo, programmatic reset) reshapes the clauses array. Internal
   // changes go through the emit helpers below, which keep ids in
   // lockstep with clauses and therefore never trigger the mint path.
   // Ids that line up by position survive; the rest are minted fresh.
-  // `freshId` is called outside the setState updater on purpose —
-  // strict mode double-invokes updaters in dev to catch impurities,
-  // and minting an id mutates `idCounterRef`.
-  useEffect(() => {
-    if (clauseIds.length === clauses.length) return;
-    setClauseIds(clauses.map((_, i) => clauseIds[i] ?? freshId()));
-    // `clauses` itself is a fresh array each render (derived from
-    // `value` via readFilter); only its length matters for triggering
-    // the resync, so we don't subscribe to identity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clauses.length, clauseIds, freshId]);
-
   // Raw-JSON pane local state. Mirrors the v1 textarea's
   // text-vs-parse split so the artist can type partial JSON without
-  // having their input snapped back. `ownRawChangeRef` is set when
-  // the artist edits the raw-JSON pane and we've just propagated the
-  // parsed value via onChange — the resync effect skips one pass so
-  // the artist's partial text formatting isn't pretty-printed away.
-  // Visual-UI changes intentionally let the effect resync the pane.
+  // having their input snapped back.
   const [rawText, setRawText] = useState(() => stringifyFilter(value));
   const [rawError, setRawError] = useState<string | null>(null);
-  const ownRawChangeRef = useRef(false);
+  const [rawEmission, setRawEmission] = useState<Filter | null | undefined>();
 
-  useEffect(() => {
-    if (ownRawChangeRef.current) {
-      ownRawChangeRef.current = false;
-      return;
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    if (clauseIds.length !== clauses.length) {
+      setClauseIds(clauses.map((_, index) =>
+        clauseIds[index] ?? `c${nextId + index - clauseIds.length}`,
+      ));
+      setNextId(nextId + Math.max(0, clauses.length - clauseIds.length));
     }
-    setRawText(stringifyFilter(value));
-    setRawError(null);
-  }, [value]);
+    if (rawEmission === undefined || stringifyFilter(value) !== stringifyFilter(rawEmission)) {
+      setRawText(stringifyFilter(value));
+      setRawError(null);
+    }
+    setRawEmission(undefined);
+  }
 
   function emit(
     nextClauses: FilterClause[],
@@ -179,7 +167,8 @@ export function FilterField({
   }
 
   function handleAddClause() {
-    emit([...clauses, defaultClause(sourceFields)], [...clauseIds, freshId()]);
+    setNextId(nextId + 1);
+    emit([...clauses, defaultClause(sourceFields)], [...clauseIds, `c${nextId}`]);
   }
 
   function handleRemoveClause(i: number) {
@@ -205,7 +194,7 @@ export function FilterField({
     setRawText(next);
     const trimmed = next.trim();
     if (trimmed === "") {
-      ownRawChangeRef.current = true;
+      setRawEmission(null);
       setRawError(null);
       onChange(null);
       return;
@@ -226,7 +215,7 @@ export function FilterField({
       );
       return;
     }
-    ownRawChangeRef.current = true;
+    setRawEmission(result.data);
     setRawError(null);
     onChange(result.data);
   }

@@ -76,7 +76,7 @@ export function PublishConfirmModal({
   isPublishing: boolean;
 }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  const [subject, setSubject] = useState<string>("");
+  const [editedSubject, setSubject] = useState<string>("");
   // Which changes are ticked for publishing (ADR-012), keyed by the
   // canonical `changeKey`. Seeded to "all" once the list loads (the
   // default is publish-everything); the artist unticks to hold items.
@@ -117,22 +117,6 @@ export function PublishConfirmModal({
     };
   }, []);
 
-  // Sync the auto-generated default into the subject field whenever
-  // changes load, as long as the artist hasn't typed in it yet.
-  // Won't overwrite a user-edited value.
-  // Keep the auto-generated subject in sync with what's actually ticked
-  // (the selected count, or the total when per-item selection doesn't
-  // apply) until the artist edits the field — so a subset publish commits
-  // an accurate "Publish N changes" message, not the full pending count.
-  useEffect(() => {
-    if (state.kind !== "loaded" || subjectTouched) return;
-    const selectable = state.changes.length > 0 && !state.truncated;
-    const count = selectable
-      ? state.changes.filter((c) => selected.has(changeKey(c))).length
-      : state.changes.length;
-    setSubject(defaultSubject(count));
-  }, [state, subjectTouched, selected]);
-
   // Focus capture / restore. Runs once on mount + once on unmount;
   // intentionally has no deps so the cleanup fires only when the
   // modal actually closes.
@@ -169,6 +153,11 @@ export function PublishConfirmModal({
   const selectedCount = selectedLoadedKeys.length;
   const allSelected = canSelect && selectedCount === totalChanges;
   const nothingSelected = canSelect && selectedCount === 0;
+  const subject = subjectTouched
+    ? editedSubject
+    : state.kind === "loaded"
+      ? defaultSubject(canSelect ? selectedCount : totalChanges)
+      : "";
 
   function toggleOne(key: string) {
     setSelected((prev) => {

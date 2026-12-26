@@ -12,7 +12,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 
 import { FilterField } from "./FilterField.js";
@@ -975,6 +976,35 @@ describe("FilterField — stable clause keys", () => {
 // ---------------------------------------------------------------------------
 
 describe("FilterField — raw JSON pane", () => {
+  it("keeps raw formatting on a controlled echo and resets errors on an external value", () => {
+    const onChange = vi.fn();
+    const view = (value: Filter | null) => (
+      <StrictMode><FilterField value={value} onChange={onChange} sourceDef={SOURCE_DEF} /></StrictMode>
+    );
+    const { rerender } = render(view(null));
+    const textarea = screen.getByLabelText("Filter JSON") as HTMLTextAreaElement;
+    const raw = '{ "all": [{"field":"f_city","op":"equals","value":{"kind":"literal","value":"Paris"}}] }';
+    fireEvent.change(textarea, { target: { value: raw } });
+    const emitted = onChange.mock.calls.at(-1)?.[0] as Filter;
+    rerender(view(structuredClone(emitted)));
+    expect(textarea.value).toBe(raw);
+    const input = screen.getByLabelText("Literal value");
+    fireEvent.change(textarea, { target: { value: "{" } });
+    expect(textarea.value).toBe("{");
+    const next: Filter = { all: [
+      { field: "f_city", op: "equals", value: { kind: "literal", value: "Tokyo" } },
+      { field: "f_city", op: "isEmpty" },
+    ] };
+    rerender(view(next));
+    expect(textarea.value).toBe(JSON.stringify(next, null, 2));
+    expect(screen.getByLabelText("Literal value")).toBe(input);
+    expect(screen.getAllByRole("button", { name: "Remove clause" })).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(view(null));
+    expect(textarea.value).toBe("");
+    expect(screen.queryByRole("button", { name: "Remove clause" })).toBeNull();
+  });
+
   it("editing the raw JSON pane to valid JSON emits the parsed filter", async () => {
     const onChange = vi.fn();
     render(<FilterField value={null} onChange={onChange} sourceDef={SOURCE_DEF} />);

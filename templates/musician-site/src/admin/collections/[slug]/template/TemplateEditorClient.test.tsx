@@ -1,5 +1,9 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { fireEvent, render as renderClient, screen } from "@testing-library/react";
+import type { Data } from "@puckeditor/core";
 
 // Mock Puck so the editor doesn't try to mount its full UI under SSR —
 // the assertions here are about chrome + preview wiring, not the
@@ -7,11 +11,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 // inspect and exposes the `overrides.headerActions` content (which
 // contains our dropdown).
 vi.mock("@puckeditor/core", () => ({
-  Puck: ({ overrides }: { overrides?: { headerActions?: (p: { children: unknown }) => unknown } }) => {
+  Puck: ({ overrides, onChange }: {
+    overrides?: { headerActions?: (p: { children: unknown }) => unknown };
+    onChange?: (data: Data) => void;
+  }) => {
     const header = overrides?.headerActions?.({ children: null });
     return (
       <div data-testid="puck-mock">
         <div data-testid="puck-header">{header as React.ReactNode}</div>
+        <button onClick={() => onChange?.({ content: [], root: { props: { title: "Local edit" } } })}>Edit template</button>
       </div>
     );
   },
@@ -82,6 +90,42 @@ function render(props: Partial<Parameters<typeof TemplateEditorClient>[0]> = {})
 }
 
 describe("<TemplateEditorClient />", () => {
+  it("keeps local edits across selection changes and remounts Puck on refetched data", () => {
+    resolveTemplateMock.mockImplementation((template) => template);
+    const def = tourDatesDef();
+    const props = {
+      collectionSlug: "tour-dates", def, kind: "item" as const,
+      email: "dev@example.com", previewItems: [parisItem(), tokyoItem()],
+    };
+    const { rerender } = renderClient(<TemplateEditorClient {...props} />);
+    const originalPuck = screen.getByTestId("puck-mock");
+    fireEvent.click(screen.getByRole("button", { name: "Edit template" }));
+    expect(screen.getByTestId("puck-render-mock").textContent).toContain("Local edit");
+    fireEvent.change(screen.getByLabelText("Preview item"), { target: { value: "tokyo-2026" } });
+    expect(screen.getByTestId("puck-mock")).toBe(originalPuck);
+    expect(screen.getByTestId("puck-render-mock").textContent).toContain("Local edit");
+    const refreshed = { content: [], root: { props: { title: "Refetched" } } };
+    rerender(<TemplateEditorClient {...props} def={{ ...def, itemTemplate: refreshed }} />);
+    expect(screen.getByTestId("puck-mock")).not.toBe(originalPuck);
+    expect(screen.getByTestId("puck-render-mock").textContent).toContain("Refetched");
+    expect(screen.getByTestId("puck-render-mock").textContent).not.toContain("Local edit");
+  });
+
+  it("selects the first remaining item when the selected preview item disappears", () => {
+    resolveTemplateMock.mockImplementation((template) => template);
+    const props = {
+      collectionSlug: "tour-dates", def: tourDatesDef(), kind: "item" as const,
+      email: "dev@example.com", previewItems: [parisItem(), tokyoItem()],
+    };
+    const { rerender } = renderClient(<TemplateEditorClient {...props} />);
+    fireEvent.change(screen.getByLabelText("Preview item"), { target: { value: "tokyo-2026" } });
+    rerender(<TemplateEditorClient {...props} previewItems={[parisItem()]} />);
+    expect((screen.getByLabelText("Preview item") as HTMLSelectElement).value).toBe("paris-2026");
+    expect(resolveTemplateMock.mock.calls.at(-1)?.[1].slug).toBe("paris-2026");
+    rerender(<TemplateEditorClient {...props} previewItems={[]} />);
+    expect(screen.getByText("No items")).toBeTruthy();
+  });
+
   describe("chrome", () => {
     it("renders the preview-item dropdown with each item's slug as an option", () => {
       const html = render();
