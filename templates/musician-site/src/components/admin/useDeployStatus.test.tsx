@@ -76,6 +76,18 @@ it("stalls after transient polling failures and cleans up on unmount", async () 
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it("keeps a ready result from the first poll past the timeout", async () => {
+  fetchMock.mockImplementation(async () =>
+    response(Date.now() - publishedAt > 90_000 ? "ready" : "building"),
+  );
+  const { result } = renderHook(() => useDeployStatus(publishedAt));
+  await act(async () => vi.advanceTimersByTimeAsync(90_000));
+  expect(result.current).toEqual({ status: "in_flight", phase: "building" });
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(result.current).toEqual({ status: "ready" });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("keeps the terminal result when an older, slower poll answers last", async () => {
   let resolveSlow!: (value: ReturnType<typeof response>) => void;
   fetchMock.mockImplementationOnce(() => new Promise((resolve) => { resolveSlow = resolve; }));
