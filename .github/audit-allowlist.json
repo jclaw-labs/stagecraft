@@ -5,15 +5,15 @@
       "package": "deepmerge-ts",
       "advisories": ["GHSA-ggr8-5vv4-36mx"],
       "projects": ["."],
-      "reason": "@prisma/config pins deepmerge-ts 7.1.5 (<8.0.0 is affected), including in the latest prisma release. npm's only 'fix' is downgrading prisma to 6.12.0.",
-      "removeWhen": "A prisma release depends on deepmerge-ts >=8.0.0 and the root is upgraded to it."
+      "reason": "@prisma/config 6.19.3 pins deepmerge-ts 7.1.5 (<8.0.0 is affected). Prisma only uses it to load its config at CLI time, from our own trusted config; it is absent from a local build's Next.js traces and the drain-jobs bundle. Prisma 7.10.1 and 8.0.1 clear it but add other high advisories (docs/prisma-8-investigation.md).",
+      "removeWhen": "The root lockfile no longer resolves deepmerge-ts <8.0.0 (audit:gate warns that this entry matched nothing). Tracked in issue #523."
     },
     {
       "package": "effect",
       "advisories": ["GHSA-7589-6fvf-x4pw"],
       "projects": ["."],
-      "reason": "@prisma/config pins effect 3.21.0 (<=3.22.0 is affected), including in prisma 6.19.3, the latest 6.x release. Prisma only uses it to load prisma.config.ts at CLI time, from our own trusted config. The fix needs prisma 7 (a major upgrade).",
-      "removeWhen": "The root is upgraded to a prisma release whose @prisma/config depends on effect >=3.22.1."
+      "reason": "@prisma/config 6.19.3 pins effect 3.21.0 (<=3.22.0 is affected). Prisma only uses it to load its config at CLI time, from our own trusted config; it is absent from a local build's Next.js traces and the drain-jobs bundle. Prisma 7.10.1 still pins affected effect 3.20.0; 8.0.1 clears it but adds high tar advisories (docs/prisma-8-investigation.md).",
+      "removeWhen": "The root lockfile no longer resolves effect <=3.22.0 (audit:gate warns that this entry matched nothing). Tracked in issue #523."
     }
   ]
 }
