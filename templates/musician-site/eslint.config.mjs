@@ -12,12 +12,6 @@ export default defineConfig([
       // it doesn't take a separate alt prop. Don't apply Next's alt-text
       // rule to custom components named "Image" in this codebase.
       "jsx-a11y/alt-text": ["warn", { img: ["img"] }],
-      // New in eslint-plugin-react-hooks 7 (eslint-config-next 16). The
-      // admin has eight existing hits, each a documented, deliberate
-      // pattern; warn until they're reworked (#511).
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/error-boundaries": "warn",
     },
   },
 ]);

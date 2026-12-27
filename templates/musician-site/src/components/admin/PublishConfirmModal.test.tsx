@@ -785,6 +785,34 @@ describe("PublishConfirmModal — per-item selection (ADR-012)", () => {
     });
   });
 
+  it("offers Reset only for an edited subject, and restores the selected count", async () => {
+    loadedWithSamples();
+    render(<PublishConfirmModal onCancel={() => {}} onConfirm={() => {}} isPublishing={false} />);
+    await waitFor(() => screen.getByRole("checkbox", { name: "pages · about" }));
+    const subject = screen.getByLabelText(/Commit message/) as HTMLTextAreaElement;
+    fireEvent.click(screen.getByRole("checkbox", { name: "pages · about" }));
+    expect(subject.value).toBe("Publish 1 change");
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+
+    fireEvent.change(subject, { target: { value: "Release the update" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(subject.value).toBe("Publish 1 change");
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+  });
+
+  it("preserves an edited subject when the selection changes", async () => {
+    const onConfirm = vi.fn();
+    loadedWithSamples();
+    render(<PublishConfirmModal onCancel={() => {}} onConfirm={onConfirm} isPublishing={false} />);
+    await waitFor(() => screen.getByRole("checkbox", { name: "pages · about" }));
+    fireEvent.change(screen.getByLabelText(/Commit message/), { target: { value: "Release the update" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "pages · about" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publish 1 of 2" }));
+    expect(onConfirm).toHaveBeenCalledWith("Release the update", {
+      selectedKeys: ["image:header/abc123"], allSelected: false,
+    });
+  });
+
   it("'Select all' clears the selection and disables Publish", async () => {
     loadedWithSamples();
     render(<PublishConfirmModal onCancel={() => {}} onConfirm={() => {}} isPublishing={false} />);

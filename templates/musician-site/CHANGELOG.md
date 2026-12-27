@@ -21,6 +21,8 @@ finds no new one.
 
 ## Unreleased
 
+- patch: Keep admin filters, template previews and publish feedback in sync without effect-driven state resets, and contain broken drawer previews.
+
 - major: Move to Next.js 16. The `next` peer range is now `>=16.5.3 <17`
   (Next.js 15 pins a postcss with two high advisories), and the shell's
   `src/middleware.ts` becomes `src/proxy.ts`, re-exporting `proxy` from

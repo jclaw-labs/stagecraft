@@ -57,19 +57,6 @@ export function SaveBar({
   onSave,
   hint,
 }: SaveBarProps) {
-  // The "Saved" toast auto-dismisses after a short window so the user doesn't
-  // have to manage it. Errors stay visible until the next save attempt.
-  const [showSaved, setShowSaved] = useState(false);
-  useEffect(() => {
-    if (status !== "saved") {
-      setShowSaved(false);
-      return;
-    }
-    setShowSaved(true);
-    const t = setTimeout(() => setShowSaved(false), 2400);
-    return () => clearTimeout(t);
-  }, [status]);
-
   const isSaving = status === "saving";
   const canSave = isDirty && !isSaving;
 
@@ -90,11 +77,7 @@ export function SaveBar({
             Unsaved changes
           </span>
         ) : null}
-        {showSaved ? (
-          <span aria-live="polite" style={{ color: "var(--color-text)" }}>
-            ✓ Saved
-          </span>
-        ) : null}
+        {status === "saved" ? <SavedNotice /> : null}
         {status === "error" && errorMessage ? (
           <span role="alert" style={{ color: "var(--color-text-error)" }}>
             {errorMessage}
@@ -116,4 +99,20 @@ export function SaveBar({
       </button>
     </div>
   );
+}
+
+// The "Saved" toast auto-dismisses after a short window so the user doesn't
+// have to manage it. Errors stay visible until the next save attempt.
+function SavedNotice() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timeout = setTimeout(() => setVisible(false), 2400);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  return visible ? (
+    <span aria-live="polite" style={{ color: "var(--color-text)" }}>
+      ✓ Saved
+    </span>
+  ) : null;
 }
