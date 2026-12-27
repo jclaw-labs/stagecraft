@@ -7,11 +7,12 @@
  *
  *   plan
  *     Reads the two lockstep versions and asks npm what's already there.
+ *     Fails if either package has never been published to npm.
  *     Prints, and appends to $GITHUB_OUTPUT when set:
  *       version             the version in both package.json files
  *       dist_tag            `rc` for a prerelease, `latest` otherwise
  *       git_tag             `musician-site@<version>`
- *       publish             `true` when the template version isn't on npm
+ *       publish             `true` when the package exists on npm but the template version doesn't
  *       upgraders_published `true` when the upgraders version is on npm
  *       tagged              `true` when the git tag is already on origin
  *
@@ -59,6 +60,7 @@ export function gitTagFor(version) {
 
 /**
  * Whether `name@version` is on the registry.
+ * Throws if the package has never been published, stopping the release plan.
  *
  * @param {string} name
  * @param {string} version
