@@ -49,14 +49,53 @@ describe("isPublished", () => {
   });
 
   it("is false on 404 and throws on any other status", async () => {
-    expect(await isPublished("@x/y", "1.0.0", { fetchImpl: fetchWith(404) })).toBe(false);
+    const urls = [];
+    expect(
+      await isPublished("@x/y", "1.0.0", {
+        fetchImpl: async (url) => {
+          urls.push(url);
+          return new Response("{}", { status: url.endsWith("/1.0.0") ? 404 : 200 });
+        },
+      }),
+    ).toBe(false);
+    expect(urls).toEqual([`${NPM_REGISTRY}/@x%2fy/1.0.0`, `${NPM_REGISTRY}/@x%2fy`]);
     await expect(isPublished("@x/y", "1.0.0", { fetchImpl: fetchWith(500) })).rejects.toThrow(/HTTP 500/);
+  });
+
+  it("does not mistake a failed package lookup for a missing package", async () => {
+    await expect(
+      isPublished("@x/y", "1.0.0", {
+        fetchImpl: async (url) => new Response("{}", { status: url.endsWith("/1.0.0") ? 404 : 503 }),
+      }),
+    ).rejects.toThrow(/Checking @x\/y .*HTTP 503/);
   });
 });
 
 describe("planRelease", () => {
   const template = { name: "@jclaw-labs/musician-site", version: "1.1.0" };
   const upgraders = { name: "@jclaw-labs/content-upgraders", version: "1.1.0" };
+
+  it.each([template.name, upgraders.name])("refuses a release when %s has never been published", async (missingName) => {
+    let checkedTag = false;
+    await expect(
+      planRelease({
+        template,
+        upgraders,
+        published: (name, version) => isPublished(name, version, {
+          fetchImpl: async (url) => new Response("{}", {
+            status: url.startsWith(`${NPM_REGISTRY}/${missingName.replace("/", "%2f")}`) ? 404 : 200,
+          }),
+        }),
+        tagged: () => {
+          checkedTag = true;
+          return false;
+        },
+      }),
+    ).rejects.toThrow(
+      `${missingName} has never been published to npm. Complete docs/runbook.md's "First publish and npm setup (owner, one time)" section`,
+    );
+    expect(checkedTag).toBe(false);
+  });
 
   it("publishes a version npm doesn't have yet", async () => {
     expect(

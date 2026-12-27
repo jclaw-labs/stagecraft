@@ -68,7 +68,17 @@ export async function isPublished(name, version, { fetchImpl = fetch, registry =
   const url = `${registry}/${name.replace("/", "%2f")}/${encodeURIComponent(version)}`;
   const res = await fetchImpl(url, { signal: AbortSignal.timeout(30_000) });
   if (res.status === 200) return true;
-  if (res.status === 404) return false;
+  if (res.status === 404) {
+    const packageUrl = `${registry}/${name.replace("/", "%2f")}`;
+    const packageRes = await fetchImpl(packageUrl, { signal: AbortSignal.timeout(30_000) });
+    if (packageRes.status === 200) return false;
+    if (packageRes.status === 404) {
+      throw new Error(
+        `${name} has never been published to npm. Complete docs/runbook.md's "First publish and npm setup (owner, one time)" section before running this release.`,
+      );
+    }
+    throw new Error(`Checking ${name} on ${packageUrl} failed with HTTP ${packageRes.status}`);
+  }
   throw new Error(`Checking ${name}@${version} on ${url} failed with HTTP ${res.status}`);
 }
 
