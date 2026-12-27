@@ -14,12 +14,14 @@ name: Release musician-site
 # here, since a later run can't know which commit it was built from: tag
 # it by hand (runbook §11).
 #
-# Three jobs, so the credentials never meet an install. `verify` does every
-# install and build (including the shell's install with no lockfile, which
-# resolves dependency versions fresh) with read-only permissions, and
-# hands the two tarballs on as an artifact. `publish` holds the npm
-# credential and only downloads and publishes them. `tag` holds
-# `contents: write` and only creates the tag through the API.
+# Three jobs keep publishing and tagging separate from installs. `verify`
+# does every install and build (including the shell's install with no lockfile,
+# which resolves dependency versions fresh) with read-only source access and
+# issue-writing permission for failure reports, and hands the two tarballs on
+# as an artifact. `publish` holds the npm
+# publishing permission and downloads and publishes them. `tag` holds
+# `contents: write` and creates the tag through the API. Both check out the
+# repo and run the reporter only after a failure. No checkout persists its token.
 #
 # Publishing uses npm trusted publishing (OIDC): no npm token, so the
 # publish job needs `id-token: write` and npm >= 11.5.1. Don't pass
@@ -47,6 +49,11 @@ concurrency:
 jobs:
   verify:
     name: Check and pack
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -60,6 +67,8 @@ jobs:
       template: ${{ steps.pack.outputs.template }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -119,7 +128,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # No checkout and no install from the repo: only the tarballs `verify`
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
+
+  # No install from the repo: only the tarballs `verify`
   # built, and an exact npm version.
   publish:
     name: Publish to npm
@@ -129,6 +141,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       id-token: write # npm trusted publishing
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -156,6 +172,14 @@ jobs:
           DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
         run: npm publish "$TARBALL" --tag "$DIST_TAG" --access public
 
+      - uses: actions/checkout@v4
+        if: failure() && github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
+
   tag:
     name: Tag the release
     needs: [verify, publish]
@@ -164,9 +188,20 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write # create the musician-site@<version> tag
+      actions: read
+      pull-requests: read
+      issues: write
     steps:
       - name: Tag the release
         env:
           GH_TOKEN: ${{ github.token }}
           GIT_TAG: ${{ needs.verify.outputs.git_tag }}
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$GIT_TAG" -f sha="$GITHUB_SHA"
+
+      - uses: actions/checkout@v4
+        if: failure() && github.ref == 'refs/heads/main'
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'

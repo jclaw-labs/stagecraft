@@ -1,0 +1,13 @@
+name: Report a failed main job
+description: Feed a failed job to the vendored main-failure reporter without installing dependencies
+runs:
+  using: composite
+  steps:
+    - name: Report main failure
+      if: always()
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        JOB_STATUS: ${{ job.status }}
+      run: node scripts/report-main-failure.mjs

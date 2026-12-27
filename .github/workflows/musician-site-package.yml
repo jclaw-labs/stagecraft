@@ -48,10 +48,17 @@ concurrency:
 jobs:
   musician-site-package:
     name: Template package (pack and build)
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -70,3 +77,6 @@ jobs:
 
       - name: Pre-publish check (the shell on the tarballs)
         run: npm run check:musician-site-shell
+
+      - uses: ./.github/actions/report-main-failure
+        if: failure() && github.ref == 'refs/heads/main'
