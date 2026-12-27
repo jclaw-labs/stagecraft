@@ -55,7 +55,7 @@ jobs:
       pull-requests: read
       issues: write
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
@@ -66,11 +66,11 @@ jobs:
       upgraders: ${{ steps.pack.outputs.upgraders }}
       template: ${{ steps.pack.outputs.template }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -121,7 +121,7 @@ jobs:
 
       - name: Hand the tarballs to the publish job
         if: steps.plan.outputs.publish == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-tarballs
           path: ${{ runner.temp }}/pack/*.tgz
@@ -137,7 +137,7 @@ jobs:
     name: Publish to npm
     needs: verify
     if: needs.verify.outputs.publish == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       id-token: write # npm trusted publishing
@@ -146,12 +146,13 @@ jobs:
       pull-requests: read
       issues: write
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-tarballs
           path: ${{ runner.temp }}/pack
@@ -172,7 +173,7 @@ jobs:
           DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
         run: npm publish "$TARBALL" --tag "$DIST_TAG" --access public
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: failure() && github.ref == 'refs/heads/main'
         with:
           persist-credentials: false
@@ -184,7 +185,7 @@ jobs:
     name: Tag the release
     needs: [verify, publish]
     if: needs.verify.outputs.tagged != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write # create the musician-site@<version> tag
@@ -198,7 +199,7 @@ jobs:
           GIT_TAG: ${{ needs.verify.outputs.git_tag }}
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$GIT_TAG" -f sha="$GITHUB_SHA"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: failure() && github.ref == 'refs/heads/main'
         with:
           persist-credentials: false
