@@ -25,18 +25,19 @@ concurrency:
 jobs:
   upload:
     name: Upload screenshots and rewrite PR body
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Skip fork PRs — GITHUB_TOKEN can't push the cleanup commit to a fork.
     if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Upload + rewrite
         env:
