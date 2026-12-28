@@ -113,7 +113,7 @@ It builds the app and serves it with `next start` under dummy env
 at `/opt/pw-browsers`. A missing database is never a reason to skip
 screenshots of public UI.
 
-### Commit to `pr-assets` (default)
+### Commit to `pr-assets`
 
 Follow the vendored `capture-pr-screenshots` skill's cloud-session
 section (it also covers creating `pr-assets` if the branch is ever
@@ -174,5 +174,5 @@ sign-in, so the capture script reaches the admin dashboard headlessly.
 If your setup uses `PUBLIC_KEYSTATIC_STORAGE=github`, the admin
 requires OAuth — the script will hit the sign-in page instead.
 Capture admin frames manually from a signed-in browser in that case
-and drop them into `/tmp/pr-<N>-screenshots/` with the standard
-naming before uploading.
+and drop them into `.pr-screenshots/` with the standard naming before
+committing to `pr-assets`.

@@ -136,9 +136,10 @@ describe("gitBlobSha", () => {
 describe("buildDependabotAutoMergeWorkflow", () => {
   it("uses current action majors without requiring a lockfile for caching", () => {
     const content = buildDependabotAutoMergeWorkflow();
-    expect([...content.matchAll(/uses: (actions\/[^\s]+)/g)].map((match) => match[1])).toEqual([
+    expect([...content.matchAll(/uses: (\S+)/g)].map((match) => match[1])).toEqual([
       "actions/checkout@v7",
       "actions/setup-node@v7",
+      "dependabot/fetch-metadata@v3",
     ]);
     expect(content).toContain("node-version: 22\n          package-manager-cache: false");
     expect(content).toContain("runs-on: ubuntu-latest");
