@@ -2,8 +2,8 @@
  * Screenshot capture for the generated artist site.
  *
  * Not a test in the assertion sense — each "test" navigates to a page
- * and writes a screenshot to `.pr-screenshots/` at the repo root, the
- * directory the PR-screenshots relay workflow consumes. Run via
+ * and writes a screenshot to `.pr-screenshots/` at the repo root for
+ * publishing to `pr-assets`. Run via
  * `npm run capture:screenshots` (see playwright.capture.config.ts).
  *
  * The capture config's global setup seeds a completed site + signs in,

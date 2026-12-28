@@ -2,8 +2,8 @@
  * Screenshot capture for the PUBLIC marketing pages (apps/web).
  *
  * Each "test" navigates to a public route and writes a screenshot to
- * `.pr-screenshots/` at the repo root — the directory the PR-screenshots
- * relay workflow consumes. No auth, no database: these routes are static
+ * `.pr-screenshots/` at the repo root for publishing to `pr-assets`.
+ * No auth, no database: these routes are static
  * and public. See playwright.public-capture.config.ts. Run via
  * `npm run capture:screenshots:public`.
  *

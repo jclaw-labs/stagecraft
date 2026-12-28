@@ -3,8 +3,8 @@
  *
  * Not a test in the assertion sense — each "test" navigates to an
  * authenticated platform surface and writes a screenshot to
- * `.pr-screenshots/` at the repo root, the directory the PR-screenshots
- * relay workflow consumes. Run via `npm run capture:screenshots` (see
+ * `.pr-screenshots/` at the repo root for publishing to `pr-assets`.
+ * Run via `npm run capture:screenshots` (see
  * playwright.capture.config.ts).
  *
  * The capture config's global setup seeds a session + a populated site

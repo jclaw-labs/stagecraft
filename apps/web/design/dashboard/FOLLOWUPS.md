@@ -51,9 +51,10 @@ the redesign PRs, parked here so they aren't lost.
 
 ## Process note (CI / auto-merge on cloud-session PRs)
 
-Update: a cloud-session `git push` now **does** trigger GitHub Actions in this
-environment — observed on #263 / #264, where checks ran on the pushed head and
-auto-merge fired without any API commit. The older caveat (push doesn't trigger
-CI) only bites when the `pr-screenshots` relay leaves a `[skip ci]` commit at
-the head; for code-only PRs a plain `git push` is sufficient. See
-`docs/screenshots/README.md`.
+A plain cloud-session `git push` triggers GitHub Actions in this environment —
+observed on PR #263 and PR #264, where checks ran on the pushed head and
+auto-merge fired without an API commit.
+
+Screenshots now publish to the separate `pr-assets` branch. The retired gist
+relay no longer adds `[skip ci]` cleanup commits to PR branches. See
+`docs/screenshots/README.md` for the current capture and publishing workflow.

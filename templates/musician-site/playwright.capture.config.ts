@@ -11,8 +11,8 @@ import { SHELL_DIR } from "./playwright.config.js";
  * A Claude cloud session (or anyone) runs `npm run capture:screenshots`
  * to produce a standard set of authenticated admin + public screenshots
  * of a generated artist site, written to `.pr-screenshots/` at the repo
- * root. The PR-screenshots CI workflow (.github/workflows/pr-screenshots.yml)
- * then relays them to a public gist and rewrites the PR body.
+ * root. Publish captures to `pr-assets` and embed commit-pinned links
+ * (docs/screenshots/README.md).
  *
  * Why a separate config from the e2e one:
  *   - It boots its own dev server on a distinct port + content dir, so

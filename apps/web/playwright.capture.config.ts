@@ -9,9 +9,8 @@ import { captureLaunchOptions } from "./capture/chromium";
  *
  * A Claude cloud session (or anyone) runs `npm run capture:screenshots`
  * to produce a standard set of authenticated platform screenshots,
- * written to `.pr-screenshots/` at the repo root. The PR-screenshots CI
- * workflow (.github/workflows/pr-screenshots.yml) then relays them to a
- * public gist and rewrites the PR body.
+ * written to `.pr-screenshots/` at the repo root. Publish captures to
+ * `pr-assets` and embed commit-pinned links (docs/screenshots/README.md).
  *
  * Auth without OAuth. Unlike the artist-site capture (which POSTs to a
  * dev-login route), the platform has no such escape hatch — sign-in is
