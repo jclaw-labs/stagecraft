@@ -2,7 +2,7 @@
 # Every path below is a vendored copy. Edit the source in local-config,
 # not here; the next sync overwrites whatever it finds.
 source	https://github.com/jclaw-labs/local-config.git
-commit	fffff02830aec3ad92ea76f7a65699058ad0da0f
+commit	cfe54e0a5da081fe0b4046f79afa160f21267e1d
 file	b3470c4661cb9978f34eef28bbe4907ce78823ee	.claude/REVIEW.base.md
 file	7f06d0f68b26c6d7f86b1bf7dd3e25afd18e24ba	.claude/hooks/filter-test-output.sh
 file	3f405efeb3020998358072b9f80d7a421cba69af	.claude/skills/address-deep-review/SKILL.md
@@ -37,10 +37,10 @@ file	95d0dc44e9fab6ab69b17d8a380718606f3f2313	.claude/skills/pr-body-rules/SKILL
 file	db37391b9782384103cf72a83a6eec26350eb033	.claude/skills/pr-stack-content/SKILL.md
 file	fd0c3563ed08311d3c6b37bb8a4d720a28066dbe	.claude/skills/resolve-conflicts/SKILL.md
 file	77d59984283d8ee2891bf100d9bd8b1d43bd3a46	.claude/skills/review-end-decision/SKILL.md
-file	1c50012bd1ed89f02d29e5f5b5f12ab53a4e7c27	.claude/skills/review-task-queue/SKILL.md
+file	651d393ccca020583978bb200f936880700e6999	.claude/skills/review-task-queue/SKILL.md
 file	7d896d72487d1a408f1120384e28d9e790878a61	.claude/skills/rfc-review/SKILL.md
 file	81e700a71504421ca26a5ad0890d34ec4e978e44	.claude/skills/stacked-pr-rules/SKILL.md
-file	06a25a246fe4c0dba2a488b17d8f5c46d081556c	.claude/skills/steward-task-queue/SKILL.md
+file	f18afc371b1b16ff2173ff0d520a40025ef47cda	.claude/skills/steward-task-queue/SKILL.md
 file	a44f3e022d629b2275c5f083dbc43a0a9c56b087	.claude/skills/steward-task-queue/linear-adapter
 file	66e962508ace66fc9adb0f7fd050d346881cccd9	.claude/skills/steward-task-queue/merge-check
 file	36bef9542e4ae61b30fbedc962df40dce694369d	.claude/skills/steward-task-queue/profile.schema.json
@@ -50,8 +50,6 @@ file	3b2db950c504db68b21728a3190dc70ce89e2574	.claude/skills/steward-task-queue/
 file	1f752066a21f6bcbe7566c3acb9c154992656ece	.claude/skills/steward-task-queue/references/profile.md
 file	4a748c325500ddc7646cc86310bf35230fb35375	.claude/skills/steward-task-queue/report-main-failure
 file	470d5771a54fa1866c4a49e30e71da060fa911b4	.claude/skills/steward-task-queue/resolve-profile
-file	3380c13b1f5b8e1873f97815839aed3a4c216499	.claude/skills/steward-task-queue/standing-rules/jclaw-labs--health-records.md
-file	327563051202f75a41f5ad223e680240ccd1fa05	.claude/skills/steward-task-queue/standing-rules/jclaw-labs--nugget-app.md
 file	f242c8ac8637ed636c5a5a615e6c680e4b1c4bcf	.claude/skills/steward-task-queue/validate-profile
 file	535ad6260b194e5c860f8bc55b837e97a89793ad	.claude/skills/steward-task-queue/validate-profile-schema
 file	78af2b25135a66467fc02cc4b978bfc3967563c7	.claude/skills/tidy-commits/SKILL.md

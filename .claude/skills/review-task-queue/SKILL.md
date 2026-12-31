@@ -279,7 +279,7 @@ each one as a follow-up issue in `Triage`, with the lineage and generation cap
 comment instead), link it in the finding, and let the clean stop stand.
 
 Before round 1, read the queue repository's owner standing rules,
-`steward-task-queue/standing-rules/<owner>--<repository>.md`, and apply any grant they make to
+`STANDING-RULES.md` on its default branch as `steward-task-queue` section 2 says, and apply any grant they make to
 reviewers, such as running a benchmark. The limits in `steward-task-queue` section 2 still apply.
 
 After a clean review, go to section 7. Do not review a child while its reviewed parent remains
