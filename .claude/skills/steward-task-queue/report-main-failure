@@ -8,7 +8,10 @@ from pathlib import Path
 
 
 MARKER = re.compile(r"<!-- main-checks:v1:(.+?) -->")
-SUITE_FAILURE = re.compile(r"\s*FAIL\s+([A-Za-z0-9_][A-Za-z0-9_.:/-]*)(?:\s+\([0-9]+(?:\.[0-9]+)?s\))?\s*")
+SUITE_NAME = r"([A-Za-z0-9_][A-Za-z0-9_.:/ -]*?)"
+SUITE_FAILURE = re.compile(r"\s*FAIL\s+" + SUITE_NAME + r"(?:\s+\([0-9]+(?:\.[0-9]+)?s\))?\s*")
+COMMAND_NAME = r"([A-Za-z0-9_][A-Za-z0-9_.:/() -]*?)"
+COMMAND_FAILURE = re.compile(r"\s*(?:FAIL\s+)?" + COMMAND_NAME + r"\s+\(exit [1-9][0-9]*\)\s*")
 SUMMARY_SUITES = {
     "Shell lint failed": "shell-lint",
     "Workflow lint failed": "workflow-lint",
@@ -18,7 +21,7 @@ SUMMARY_SUITES = {
 def failed_suites(failures):
     suites = set()
     for line in failures.splitlines():
-        match = SUITE_FAILURE.fullmatch(line)
+        match = COMMAND_FAILURE.fullmatch(line) or SUITE_FAILURE.fullmatch(line)
         if match:
             suites.add(match.group(1))
         elif line.strip() in SUMMARY_SUITES:

@@ -96,8 +96,10 @@ Also read the finding counts across the PR's rounds. Then take the first branch 
      is a clean stop. File each finding in the tracker as `address-deep-review` routes it, except
      those "In-diff findings on a follow-up PR" (below) covers. Their
      rows in the certification response are `deferred`, since certification records every
-     finding without fixing it. The `Decision:` record names the filed item for each and says
-     the stop is clean. The head may then go to `Ready to merge`.
+     finding without fixing it. The `Decision:` record names the filed item for each finding
+     that needs one and settles in-diff findings on a follow-up PR under the policy below,
+     without filing an issue for them. It says the stop is clean. The head may then go to
+     `Ready to merge`.
    - **A must-address finding,** from certification or from the CI comparison: take the extension
      round below if it is available, and close and re-scope if it isn't.
 
@@ -156,13 +158,47 @@ on the owner issue so the next attempt starts from what this loop learned:
 - the findings still open;
 - the approach to avoid.
 
-Don't edit the issue body. Then return the owner issue to `Ready`, clearing the review claim
-before the Queue moves, as `review-task-queue` section 8's `single-owner-multiple-PRs` path and
-`claim-task` do:
+Don't edit the issue body.
+
+**Count the capped closes.** When the loop reached its round cap (a failed certification or
+extension round included), put `<!-- capped-close:<PR number> -->` alone on a line of that owner
+comment. A close before the cap, such as a round 1 pivot or split, gets no marker. If the issue has
+an earlier capped close with no marker, from its timeline or its re-scope comments, and nothing
+answered since, add a line for that PR too. Then run
+`<claim-task-skill-dir>/task-queue capped-closes <issue> --profile <profile>`, which counts the
+distinct PRs marked since the last recorded answer.
+
+- **One:** decide as below.
+- **Two or more: escalate, don't re-scope again.** Another worker would restart the same argument.
+  Health-records #13 went through six closed PRs this way, each naming a different edge of one
+  undecided product rule. Don't propose a new approach in the owner comment, and follow the
+  `Waiting for input` route below, never `Ready`. The `Needs a person:` comment states the one rule
+  the attempts disagreed on as a question, with two to four options, what each means for users, and
+  your recommendation, and links each closed PR. The `Decision:` record names the count, the PRs
+  and this escalation. This holds even when you think you know the answer or the next fix.
+
+Before returning the owner to implementation, decide whether a worker can start without a person's
+answer. At the second capped close it can't. If not, post a separate comment on the owner issue that
+starts `Needs a person:`, after your agent prefix, and names the decision or access needed, why
+work cannot resume, and the `Decision:` record. `queue-dispatch` matches those words only at the
+start of a line, so neither a `## Needs a person:` heading nor a `For Jackson` section counts.
+
+Fresh-read the owner and its implementation PRs after closing. Only when no open owner PR,
+stack, or continuing implementation remains may a return that needs a person's answer enter
+`Waiting for input`. The closed attempt's remote branch can remain for reference; it is not
+continuing implementation. If work remains live, keep its locks and use `review-task-queue`
+section 9's active stewardship or safe `Needs review` handoff instead.
+
+For a closed attempt with no continuing implementation, clear the review claim before changing
+Queue, as `claim-task` directs:
 
 1. Append the scoped `Under review` Claim clear, and clear the Claim projection as `claim-task`
    directs.
-2. Then run the profile's two-phase transition: append the pending intent for a new `Ready`
+2. **Waiting on a person:** set Queue to `Waiting for input` under
+   `claim-task`'s [waiting-for-input rules](../claim-task/references/waiting-for-input.md).
+   Do not append or activate a `Ready` generation. Leave the issue unheld for the Steward to
+   requeue through a fresh two-phase `Ready` transition once the person answers.
+3. **Actionable now:** run the profile's two-phase transition: append the pending intent for a new `Ready`
    generation, perform the `Queue write` to `Ready`, and append its activation.
 
 Its next worker starts from the default branch. A closed branch is not lost work. It
@@ -310,6 +346,16 @@ Report only these and stop. Everything else in this skill is yours to decide.
 - **A product question that neither the issue, the PR nor the repo's docs answer, where both
   answers ship different behavior to users.** Prefer the default the issue implies and say so in
   the PR body. Ask only when no default is defensible.
+- **A second capped close on one issue.** The rule the attempts disagreed on, as "Close and
+  re-scope" says, even where a default looks defensible.
+
+For queue-owned work, post any ask except a merge on the owner issue as a comment that starts
+`Needs a person:`, not only in the PR's decision record. A return after closing the attempt follows
+"Close and re-scope" above: `Waiting for input` when nothing remains live, never `Ready` while the
+answer is missing. An open PR or continuing implementation keeps its locks through active
+stewardship or `review-task-queue` section 9's safe `Needs review` handoff. Waiting for a merge
+uses the normal `Ready to merge` path: no `Needs a person:` comment, which would keep
+`queue-dispatch` off the issue until someone answered it, and no `Waiting for input`.
 
 A person can still overrule any decision. The `Decision:` record is what makes that cheap,
 because they can read your reasoning without reconstructing it.

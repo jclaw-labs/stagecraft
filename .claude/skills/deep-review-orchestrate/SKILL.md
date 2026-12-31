@@ -21,8 +21,8 @@ another human reviewer.
 - Read this skill's siblings `deep-review` and `address-deep-review`. When the PR
   edits guidance, follow installed copies outside the branch under review and
   evaluate the branch's copies only as changes.
-- Except for a glance review, run the relevant local checks before dispatching,
-  using the repo's documented test commands. Give reviewers the actual commands and measured suite times.
+- Except for a glance or read-only light review, run the relevant local checks
+  before dispatching, using the repo's documented test commands. Give reviewers the actual commands and measured suite times.
 - Read previous review and response comments. Get the next round with
   `bash <this-skill-dir>/review-loop-state <PR> <owner/repo>` (requires `gh` and
   `jq`). It lists rounds and comment URLs, not verdicts. Resume an interrupted
@@ -117,9 +117,55 @@ a minute.`
   `## Main-model paths`. Cap the reviewer at 15 minutes and three mutation probes.
 - **full**: the loop below, unchanged.
 
+### Read-only evidence
+
+A light review runs read-only when all of these hold; otherwise it runs with its
+tier's normal evidence. Check the paths and size from `git diff --numstat
+<base>...<head>` before dispatch. Glance is always read-only; full never is.
+
+- Every changed path is on the read-only list below, and none is under the repo's
+  `## Full-review paths`.
+- The diff outside documentation is under 300 lines added plus removed.
+- Unless every path is documentation that no test reads, a check that covers the
+  changed paths ran on the exact head and passed. Search the tests for each
+  document's name and directory to tell. A PR with no checks doesn't meet this,
+  because nothing else would run its tests.
+
+The read-only list:
+
+- Documentation: `docs/**`, `*.md`, `*.mdx`, `*.txt`, and images only
+  documentation uses. Under a test or fixture directory, any of these is a test
+  file instead.
+- Test files: `tests/**`, `test/**`, `*Tests/**`, `*.test.*`, `*.spec.*`,
+  `*_test.*`.
+- String catalogs: `*.xcstrings`, `*.strings`, `locales/**`.
+- Paths the repo's `REVIEW.md` lists under `## Read-only review paths`.
+
+These never qualify, whatever the lists say:
+
+- Agent guidance: any file an agent loads as instructions, including `AGENTS*.md`,
+  `CLAUDE*.md`, `REVIEW*.md`, everything in a skill's directory, rule and agent
+  definition files such as `rules/**` and `agents/**`, `.claude/**` and `.cursor/**`.
+- Model prompts.
+- CI, build, project or dependency config, test runners, and check baselines.
+
+For a read-only light review, skip this skill's local checks and add to the
+reviewer brief: `Evidence: read-only. Read the diff, the changed files and their
+neighbours at the head, and the results of the checks on it. Don't build, run
+suites, take simulator screenshots, run mutation probes or benchmarks. Put what
+only running could settle under Couldn't verify, including whether each new test
+can fail. If the diff needs running to judge, say so as a must finding.` Leave
+the test-command and mutation-probe line out of the round prompt below. That must
+finding raises the review to `full` as below.
+
+A `Review tier:` comment may add `, full evidence` after the tier to force runtime
+evidence, or, from Jackson only, `, read-only` to run a light review read-only on a
+diff that doesn't qualify.
+
 The marker's first line after the header reads `Tier: <tier> (risk <rating>:
 <reason>; commitment <rating>: <reason>; complexity <rating>: <reason>)`, or
-names the `Review tier:` comment that set it.
+names the `Review tier:` comment that set it. A read-only light review appends
+`; evidence read-only (<why the paths qualify, or the comment that allowed it>)`.
 
 When the round has no `must` and no `should` `defect` finding, and none the
 follow-up policy fixes in place, file the rest where that policy permits and stop
@@ -127,9 +173,13 @@ clean on that head; that is the whole review. Otherwise the review becomes
 `full`: address the round as step 4 says, record `Tier: full (raised from <tier>:
 <finding>)` in the response, count it as round 1, and continue under the full
 loop's cap. A glance review that finds the diff doesn't fit its low ratings
-raises the same way. A tier only goes up within one review. If the head moves for
-any reason other than this loop's own fix, assess again from the whole diff with
-a fresh assessment subagent, and never set a lower tier than before.
+raises the same way. When a glance or read-only light review is raised, for any
+reason, always run round 2, even if round 1 pushed nothing: first run the local
+checks it skipped, and leave the `From round 2 on` sentence out of that round's
+prompt, so the first review with full evidence covers the whole diff. A tier only
+goes up within one review. If the head moves for any reason other than this
+loop's own fix, assess again from the whole diff with a fresh assessment
+subagent, and never set a lower tier than before.
 
 ## Each round
 

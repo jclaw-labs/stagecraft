@@ -156,7 +156,15 @@ non-self-authored item. If `.next` is `null` because all review candidates are e
 section 10 without writing review state.
 
 Before claiming an eligible result, confirm this session can carry the review to its handoff, as
-**One review per fresh worker** below describes. A context-limited monitor claims nothing.
+**One review per fresh worker** below describes. A context-limited monitor claims nothing. Likewise,
+a session that can neither run the simulator nor ask a launching thread for captures doesn't claim a
+UI PR whose captures are missing or stale under section 6's evidence rule: claim nothing this pass
+and report it as waiting for a reviewer with a simulator.
+
+A reviewer also fixes what it finds, so an owner issue with a `Builder: Mac Opus` line in its body
+or comments is claimed only by a Mac Claude session on Opus, which makes the fixes itself as
+[`interaction-quality`](../interaction-quality/SKILL.md) says. Any other session leaves it in
+`Needs review`, reports it as waiting for Mac Opus, and takes the next eligible result.
 
 Runtime compatibility works the same way. A record this runtime cannot certify — `local` work for
 a Cloud reviewer, `cloud` work for a Local one, and `both` work for either — is ineligible with a
@@ -208,13 +216,44 @@ unconditionally forbidden.
 
 ### 6. Review the bottom unmerged PR
 
-Select the bottom unmerged PR only. Fetch its exact current base and head, make local and remote
-heads agree, and run `deep-review-orchestrate` through its clean current-head stop or a named
-escalation. Tests and an old approval do not review a newer head.
+Select the bottom unmerged PR only. Fetch its exact current base and head and make local and
+remote heads agree. For a Codex reviewer whose checks need the launching Mac thread, follow
+`codex-queue`'s [staged Mac verification](../codex-queue/references/staged-verification.md), including
+after a review fix. Keep `Under review` and Claim during that loop; only this holder changes code.
+The thread reports failures to this same session, and a source-only fix gets its targeted run
+before another fix. This orders required checks; it neither raises the review tier nor waives
+its evidence or current-head clean stop.
+
+Before any tier's clean stop, apply `deep-review`'s **Repository-required
+simulator evidence** rule, including its scope and its test for a stale capture: verify the labeled
+light and dark captures of the changed element in the PR body (or a justified
+`No screenshots — <reason>` for no visual delta). Repositories outside that scope gain no
+screenshot gate from this rule. An owner standing rule that waives a capture settles a finding
+that it is missing. Otherwise missing or stale evidence is not a clean review:
+
+- When this session can run the simulator, capture the set itself, add it to the PR body with the
+  commit it was taken on, and continue the loop. Recapture the same way after a fix that makes a capture stale, before the
+  next round.
+- When it can't and a launching thread exists to answer, keep `Under review` and Claim, record a
+  `Verification hold:` on the owner issue naming the missing captures, and request them from that
+  thread. A Codex run then ends, because its thread reads the hold only once the run finishes, and
+  the thread resumes it with the captures in place.
+- With neither, leave the PR's runtime target as it is and take section 9's `Needs review` handoff,
+  naming the missing captures.
+
+Run `deep-review-orchestrate` through its clean current-head stop or a named escalation. For a
+visible problem in an applicable repo, capture the matching base state in the same round as
+`deep-review` directs: a clean base makes it must-address on the PR, a matching base defect
+gets a linked tracker issue, under the lineage and generation cap `address-deep-review` sets,
+before merge, and an unavailable comparison remains unverified, not exonerated. This applies at
+every tier. A glance or read-only light reviewer builds and captures nothing, so there this session
+opens the screenshots itself, and a visible problem raises the review to `full`. Tests and an old
+approval do not review a newer head.
 
 Before round 1, read the owner issue's latest `Review tier:` comment from the steward or Jackson,
-then set the tier by `deep-review-orchestrate`'s **Review tiers**. A glance or light clean stop is a
-clean stop for section 7. The implementation worker's own view of its tier is not an input.
+then set the tier and its evidence by `deep-review-orchestrate`'s **Review tiers**. A glance or
+light clean stop, read-only or not, is a clean stop for section 7. The implementation worker's own
+view of its tier is not an input.
 
 Read [`check-evidence`](../check-evidence/SKILL.md) before
 accepting verification in any tier. A check claim without its exact command, head SHA, exit
@@ -301,8 +340,9 @@ or the fallback handle live and wait for its merge event.
 This role must not merge a PR, enable auto-merge, mark a draft ready, or change PR labels. It may
 update only the owner issue fields and issue labels authorized by the validated profile. When
 `review-end-decision`'s close route applies to queue-owned single-PR work, it may also close that
-PR and return the owner issue to `Ready`, clearing the scoped `Under review` Claim first, as that
-route directs.
+PR and return the owner issue to implementation, clearing the scoped `Under review` Claim first,
+as that route directs. Use `Ready` only when a worker can start now; a return waiting on a person's
+answer follows section 9's `Needs a person:` and `Waiting for input` route instead.
 
 ### 8. Continue only after merge
 
@@ -360,8 +400,9 @@ record without that word, because certification only reads a head the capped rou
 
 `review-end-decision` decides how a cap ends, and its routes to `Ready to merge` start with that
 certification. A certification pass of exactly the handed-back head that finds no must-address reviews it, once
-any lesser findings are filed and its CI adds no failure outside the base's failing set, so that
-head alone goes to the section 7 `Ready to merge` handoff.
+any lesser findings are filed or settled in a `Decision:` record under `review-end-decision`'s
+"In-diff findings on a follow-up PR" policy, and its CI adds no failure outside the base's failing
+set, so that head alone goes to the section 7 `Ready to merge` handoff.
 One other head takes that handoff without certification: the current head that the capped round or
 the extension's run N+1 reviewed and left unchanged, with the same CI condition, when its only
 unsettled findings were in-diff ones on a follow-up PR and a `Decision:` record accepts them as is.
@@ -370,11 +411,26 @@ capped or escalated head stay out of `Ready to merge`.
 
 Decide which of those applies with `review-end-decision`, not by asking. It picks between the
 certification handoff above, one extension round, and closing the PR and returning its owner to
-`Ready` with a re-scoped issue, and it records the choice on the PR. Report and stop only for what
-that skill lists under "What still needs a person".
+implementation with a re-scoped issue, and it records the choice on the PR. Report and stop only
+for what that skill lists under "What still needs a person".
+
+**A return that waits on a person is not actionable work.** After the close-and-re-scope route has
+closed the attempt, follow `review-end-decision`'s "Close and re-scope" steps: post the ask as an
+owner-issue comment that starts `Needs a person:`, and once no open owner PR, stack, or continuing
+implementation remains, clear the Claim and set Queue to `Waiting for input`, never `Ready`. The
+Steward requeues the issue after the person answers. When no person's answer is needed, the closed
+attempt returns through the normal fresh `Ready` transition instead.
+
+**The second capped close always waits on a person.** Before any return to `Ready` after a review
+closed at its cap, post the `<!-- capped-close:<PR number> -->` marker and run
+`<claim-task-skill-dir>/task-queue capped-closes <issue> --profile <profile>`, as "Close and
+re-scope" says. At two or more, don't re-scope again: ask the one rule the attempts disagreed on
+under `Needs a person:` and set `Waiting for input`. `task-queue` refuses such an issue in `Ready`.
 
 An issue with an unmerged branch must never enter `Waiting for input`; retain active review
-stewardship or make the safe `Needs review` handoff above. A reviewer never opens a comment with
+stewardship or make the safe `Needs review` handoff above. The remote branch of a closed,
+abandoned attempt may remain for reference and is not continuing implementation.
+A reviewer never opens a comment with
 `Answered:` or `Released:`: only the Steward writes those, and `queue-dispatch` reads either as the
 answer to a `Needs a person:` hold.
 
@@ -432,7 +488,8 @@ the session the live Claim names.
   than continues;
 - what to return: the reviewed PR and its current head SHA; why it stopped, as one of a clean stop
   on that head, a `Decision:` (with its route), a `Handover:` (with its reason), a peer it cannot
-  place (with both controllers' heads), a changed protocol pin, a lost Claim, or a blocker only a
+  place (with both controllers' heads), a changed protocol pin, a lost Claim, section 6's
+  `Verification hold:` or its evidence handoff (with the missing captures), or a blocker only a
   person can clear (with what it needs); the round count; and the paths of any write-stopped
   records. No review text, diff, or logs.
 
@@ -459,6 +516,10 @@ take the lost-Claim route below whatever the worker reported. Otherwise route by
 - a clean stop on the current head continues at section 7;
 - a `Decision:` goes to section 9, where the monitor makes the close, `Ready`, or `Needs review`
   writes that decision calls for;
+- a `Verification hold:` keeps `Under review` and Claim while the monitor waits for the launching
+  thread's captures (a Codex run ends instead, and its thread resumes it), then resumes the
+  generation at section 5 with one fresh worker; an evidence
+  handoff goes to section 9's `Needs review` write;
 - a changed protocol pin goes to section 1's reload, which resumes the generation at section 5
   with one fresh worker while the Claim still names this session;
 - a lost Claim takes `claim-task`'s losing path: no section 9 write, and select again;

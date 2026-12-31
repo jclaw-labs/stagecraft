@@ -24,11 +24,11 @@ Check each item; do the ones you can and ask Jackson for the rest in one message
    under the Node CCR was installed with. The CCR profile named `Codex` must exist
    (`ccr Codex -- --version` prints a version).
 2. **Codex CLI** is installed (`codex --version`); if not, Jackson runs `npm install -g @openai/codex`.
-   CCR needs Node.js 20 or newer. `codex-run` keeps a compatible Node on its effective PATH,
+   CCR needs Node.js 22 or newer. `codex-run` keeps a compatible Node on its effective PATH,
    otherwise selects the newest installed nvm version (honoring `NVM_DIR`), then checks
    Homebrew's Apple Silicon and Intel paths. CCR only runs under the Node major it was installed
    with, so a compatible Node beside `ccr` wins over the others. If `ccr` is missing from PATH or
-   sits beside an older Node, `codex-run` selects the newest nvm Node 20+ bin that also contains
+   sits beside an older Node, `codex-run` selects the newest nvm Node 22+ bin that also contains
    `ccr`. A missing compatible Node or CCR stops the run
    before gateway checks, locks or logs, with instructions to fix the missing dependency.
 3. **Python shim**, if the task runs Python 3.10+ scripts such as the queue or provenance tools:

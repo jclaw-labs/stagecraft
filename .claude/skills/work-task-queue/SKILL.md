@@ -76,6 +76,13 @@ there is no eligible valuable result, go to section 9 without claiming or invent
 Before claiming an eligible result, confirm this session can carry the task to its handoff, as
 **One task per fresh worker** below describes. A context-limited monitor claims nothing.
 
+`task-queue` doesn't read issue bodies, so also read the result's body and comments for a
+`Builder: Mac Opus` line. Only a Mac Claude session on Opus claims such an issue, within the weekly
+cap in [`interaction-quality`](../interaction-quality/SKILL.md), and it writes the change itself or
+in an Opus task worker, never through Codex. An issue that already has an
+`Interaction build started:` line resumes even at the cap. Any other session, or one at the cap for
+a first build, leaves the issue `Ready`, reports why, and takes the next eligible result.
+
 ### 4. Claim the activated Ready generation
 
 Use `claim-task`'s complete work-claim protocol with the active generation for this `Ready` visit:
@@ -116,6 +123,12 @@ Implement only the claimed issue under repository instructions. Keep `Touches` e
 change evolves, and update profile-required issue labels through the profile adapter. Verify the
 behavior and required repository checks before describing the work as reviewable.
 
+For a Codex worker whose checks need the launching Mac thread, follow `codex-queue`'s
+[staged Mac verification](../codex-queue/references/staged-verification.md). Keep the same session
+and Claim through the fast-stage fix loop; a host check failure returns to this worker, not a new
+implementation session. A source-only fix must get its targeted run before another fix. The checks
+the repository requires for this diff, with current-head evidence, still gate the section 8 handoff.
+
 Before investigating a red PR check, read open `main-red` issues. When an issue's named suite
 and failure signature match this check and current main, cite that issue, its first failing
 commit and the observed PR failure instead of investigating the known main regression again.
@@ -147,6 +160,25 @@ The worker never merges a PR, enables auto-merge, marks a draft ready, or change
 It may update the owner issue's required issue labels through the validated profile.
 
 ### 8. Hand off reviewable work
+
+**Repository-required simulator evidence.** Read the repository's own `AGENTS.md` and
+`REVIEW.md` from the base. Only where they, or a convention they link, already require simulator
+screenshots of UI changes (currently nugget-app), gate a UI handoff on labeled light and dark
+simulator screenshots of the changed element in the PR body, with the commit they were taken on, not
+stale by `deep-review`'s test, and covering the states those rules require, subject to the exceptions
+they state. Open the images to check that they show the change; placeholders and
+"screenshots unverified" are not evidence. A change with no visual delta instead records
+`No screenshots — <reason>`; that is not a waiver for a visible UI change. Repositories without
+that requirement gain no screenshot gate from this rule.
+
+**Motion evidence.** When the owner issue carries `Interaction: yes`, the PR body also needs the
+motion evidence `interaction-quality` asks for. Missing motion evidence is held like missing captures.
+
+If this worker cannot capture or upload the required set, push the draft PR but keep `In progress`,
+Claim and exact `Touches`. Record a comment on the owner issue starting `Verification hold:` with
+the missing captures, remaining checks and checks that passed, and hand capture to the launching
+thread. Do not enter `Needs review` until the evidence is present and verified on re-fetch; use
+`codex-queue`'s host handoff when applicable. This is not `Needs a person:` or `Waiting for input`.
 
 Re-fetch the issue and every owner PR. Continue only when all implementation work being handed
 off is pushed, reviewable, correctly linked, and accurately represented by exact `Touches` and
