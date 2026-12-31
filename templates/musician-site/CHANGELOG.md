@@ -21,6 +21,10 @@ finds no new one.
 
 ## Unreleased
 
+## 1.0.0
+
+The first stable release. Since 1.0.0-rc.0:
+
 - patch: Keep admin filters, template previews and publish feedback in sync without effect-driven state resets, and contain broken drawer previews.
 
 - major: Move to Next.js 16. The `next` peer range is now `>=16.5.3 <17`
