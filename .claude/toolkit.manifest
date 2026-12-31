@@ -2,10 +2,10 @@
 # Every path below is a vendored copy. Edit the source in local-config,
 # not here; the next sync overwrites whatever it finds.
 source	https://github.com/jclaw-labs/local-config.git
-commit	cfe54e0a5da081fe0b4046f79afa160f21267e1d
+commit	2b9a7afc9a3ef5afe37d6858cddfefe699da3ed2
 file	b3470c4661cb9978f34eef28bbe4907ce78823ee	.claude/REVIEW.base.md
 file	7f06d0f68b26c6d7f86b1bf7dd3e25afd18e24ba	.claude/hooks/filter-test-output.sh
-file	3f405efeb3020998358072b9f80d7a421cba69af	.claude/skills/address-deep-review/SKILL.md
+file	e5d863c78a38f9da3cc63c210d1a177da50b48c5	.claude/skills/address-deep-review/SKILL.md
 file	df93ed1be6c9f88b0b339b861cb10abd21ec20d6	.claude/skills/agent-provenance/SKILL.md
 file	f9bd9179c7e8eea2a165a4de73c56eadd13cdb78	.claude/skills/agent-provenance/agent-provenance
 file	53c8cd424219084d428902cccc6ba85e5ed845b9	.claude/skills/capture-pr-screenshots/SKILL.md
@@ -30,17 +30,17 @@ file	99c35736e4330f65c1c1644abd99ad0ab60b4516	.claude/skills/create-pr/lib/resta
 file	9da2e84336303315ea7399e8e8854ecd33d9497e	.claude/skills/create-pr/pr-stack-section
 file	71c9760ccf9e0b05ad07ddb76774740a5610b94e	.claude/skills/deep-review-orchestrate/SKILL.md
 file	da77bb1b7ad3e6bfce5a600fd4b6c40f073f0d32	.claude/skills/deep-review-orchestrate/review-loop-state
-file	8ef4be3e9595937179bd135f09179b918d81ba94	.claude/skills/deep-review/SKILL.md
+file	770268faa9e7cc59ad7c3ec9b821bddb1d40c2fc	.claude/skills/deep-review/SKILL.md
 file	21020eaa089b56a8a830c7e3898ac9128222af87	.claude/skills/design-exploration/SKILL.md
 file	feb01e69ab07759a5164633e9f2642c9ea8481f4	.claude/skills/interaction-quality/SKILL.md
 file	95d0dc44e9fab6ab69b17d8a380718606f3f2313	.claude/skills/pr-body-rules/SKILL.md
 file	db37391b9782384103cf72a83a6eec26350eb033	.claude/skills/pr-stack-content/SKILL.md
 file	fd0c3563ed08311d3c6b37bb8a4d720a28066dbe	.claude/skills/resolve-conflicts/SKILL.md
 file	77d59984283d8ee2891bf100d9bd8b1d43bd3a46	.claude/skills/review-end-decision/SKILL.md
-file	651d393ccca020583978bb200f936880700e6999	.claude/skills/review-task-queue/SKILL.md
+file	e55d48bf75598f55c4fab5b653d887d93023b1ee	.claude/skills/review-task-queue/SKILL.md
 file	7d896d72487d1a408f1120384e28d9e790878a61	.claude/skills/rfc-review/SKILL.md
 file	81e700a71504421ca26a5ad0890d34ec4e978e44	.claude/skills/stacked-pr-rules/SKILL.md
-file	f18afc371b1b16ff2173ff0d520a40025ef47cda	.claude/skills/steward-task-queue/SKILL.md
+file	ff9f30cf6fce801a8cef2a7e468cb5410f8791e0	.claude/skills/steward-task-queue/SKILL.md
 file	a44f3e022d629b2275c5f083dbc43a0a9c56b087	.claude/skills/steward-task-queue/linear-adapter
 file	66e962508ace66fc9adb0f7fd050d346881cccd9	.claude/skills/steward-task-queue/merge-check
 file	36bef9542e4ae61b30fbedc962df40dce694369d	.claude/skills/steward-task-queue/profile.schema.json

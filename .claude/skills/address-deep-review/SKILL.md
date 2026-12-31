@@ -23,6 +23,10 @@ from an earlier review is a follow-up PR, including legacy issues without lineag
 policy overrides the preference-filing rules below and every filing rule in the loop, including the
 round cap and the glance and light stop.
 
+- **Repo review scope.** When the repo's `REVIEW.md` has a `## Review scope` section, it limits
+  what may be must-address and what may be filed, here, in `deep-review` and in
+  `review-task-queue`. Record a finding it doesn't let you file as `declined, not filed (review
+  scope)`.
 - **Fix in place on follow-up PRs.** A confirmed should-address finding inside the PR's own diff,
   including a `should preference`, is fixed in that PR, never filed as a new issue. A `consider`
   inside that diff is fixed here too when it behaves wrongly on this head; otherwise it is declined

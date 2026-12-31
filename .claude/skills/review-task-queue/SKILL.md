@@ -273,8 +273,8 @@ the issue: up to 10 minutes for a `queue-dispatch: Fable plan` comment, and afte
 started` up to 40 minutes more for the brief. Rounds 2 and 3 follow the brief when one arrives.
 On `skipped`, `control`, `stopped` or no answer, carry on as usual. Request once per issue.
 
-An ask beyond the PR's scope never holds a review open, per the shared rubric's scope rule. File
-each one as a follow-up issue in `Triage`, with the lineage and generation cap
+An ask beyond the PR's scope never holds a review open, per the shared rubric's scope rule. Within
+any `## Review scope` limit in the repo's `REVIEW.md`, file each one as a follow-up issue in `Triage`, with the lineage and generation cap
 `address-deep-review` sets, after searching open issues and PRs (a match gets a
 comment instead), link it in the finding, and let the clean stop stand.
 

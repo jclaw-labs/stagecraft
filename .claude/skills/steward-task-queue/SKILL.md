@@ -77,7 +77,8 @@ No standing-rules file lifts these limits. Each needs the owner's own answer eve
 - releasing a `Needs a person:` hold, which section 7 leaves to a person's answer, except a
   missing-resource hold that section 7 lets you release;
 - waiving a must-address finding, or merging a head that no clean stop or certification covers,
-  as `review-task-queue` sections 7 and 9 require;
+  as `review-task-queue` sections 7 and 9 require, except a PR whose every file is under the
+  repo `REVIEW.md`'s `## No-review paths` once its required checks pass on its head;
 - acting on another human reviewer's comment.
 
 No agent merges a PR that adds or changes `STANDING-RULES.md`, whatever review it had or skipped:
