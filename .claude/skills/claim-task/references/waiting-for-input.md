@@ -6,13 +6,19 @@ Without it those issues park in `Triage`, where they are indistinguishable from 
 
 **An agent may move an issue here, and that is the point.** Pick something up, find that it turns on a question you cannot answer, and this is where it goes — with a comment saying what you need decided. That beats the two alternatives it replaces: leaving it `In progress` holds files for work nobody is doing, and putting it back to `Ready` hands the same dead end to the next agent. Do it only while you still have nothing to show; the moment there is a branch, the work is reviewable and belongs on the review path instead.
 
+**One case has a branch: a closed review attempt.** When a reviewer closes the PR under `review-end-decision`'s "Close and re-scope" and the next attempt needs a person's answer first, the issue comes here, provided no open owner PR, stack, or continuing implementation remains. The closed PR's remote branch stays only for reference and holds no files.
+
 Before setting `Waiting for input`, append the scoped Claim clear for the current generation and
 clear the GitHub projection. That event records that the visit was consumed, so replay can reject
 an accidental direct return to `Ready`.
 
 **A human records the decision, but a steward moves it out.** Once the thing it waited on has
 happened, the human leaves that decision in the tracker and a steward performs the two-phase
-transition into `Ready`. The human may close it when the answer is that the work should not
+transition into `Ready`. When the answer came in a thread and the issue has a
+`Needs a person:` comment, the steward first posts the `Answered:` line from `steward-task-queue`
+section 7, even though the issue has no Claim. Without it `queue-dispatch` keeps skipping the new
+`Ready` item. An issue here after a second capped close needs that line even when the human
+answered on the issue itself, or `task-queue` keeps refusing it. The human may close it when the answer is that the work should not
 happen. A direct `Waiting for input` → `Ready` Queue write is outside the protocol and remains
 unclaimable until an unheld repair establishes the new visit.
 

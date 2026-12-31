@@ -1,44 +1,46 @@
 # Managed by local-config bin/sync-project -- do not edit by hand.
 # Every path below is a vendored copy. Edit the source in local-config,
 # not here; the next sync overwrites whatever it finds.
-source	https://github.com/jclaw-labs/local-config
-commit	6e331f9e18429533a1543dbf7bb7f0c5b4cdcbeb
-file	9b5fe23717470b0a79561f8c91cbb74e981ac190	.claude/REVIEW.base.md
+source	https://github.com/jclaw-labs/local-config.git
+commit	fffff02830aec3ad92ea76f7a65699058ad0da0f
+file	b3470c4661cb9978f34eef28bbe4907ce78823ee	.claude/REVIEW.base.md
 file	7f06d0f68b26c6d7f86b1bf7dd3e25afd18e24ba	.claude/hooks/filter-test-output.sh
 file	3f405efeb3020998358072b9f80d7a421cba69af	.claude/skills/address-deep-review/SKILL.md
 file	df93ed1be6c9f88b0b339b861cb10abd21ec20d6	.claude/skills/agent-provenance/SKILL.md
 file	f9bd9179c7e8eea2a165a4de73c56eadd13cdb78	.claude/skills/agent-provenance/agent-provenance
 file	53c8cd424219084d428902cccc6ba85e5ed845b9	.claude/skills/capture-pr-screenshots/SKILL.md
 file	9e1a8e69c3c91e0f4cf09e71aafaa020128fcfd9	.claude/skills/check-evidence/SKILL.md
-file	dd38ef7e80e9362cc3cd96dded3bfd8c5c086c16	.claude/skills/claim-task/SKILL.md
+file	e4538035ff64de868ced02e1f090bb51dbd2b530	.claude/skills/claim-task/SKILL.md
 file	0973c6fdb410580f9d5e7b7132323625547c722e	.claude/skills/claim-task/claim-replay
 file	f5723e88fe34d9d36c4c9cfa26d4922ef13e54bd	.claude/skills/claim-task/issue-fields
 file	5a205d04661690993e24fc019c67f8a760759a9c	.claude/skills/claim-task/references/claim-protocol.md
 file	e5426c9a59d0c4a0b291f1086d7529a196ff027d	.claude/skills/claim-task/references/linear.md
 file	c21d91ba733e6cc0e4db35d1395fbd1f99e46503	.claude/skills/claim-task/references/reclaim.md
-file	ae95147ffd84f6e9047af31c0ccde5b1d4879778	.claude/skills/claim-task/references/selection.md
-file	383c13953e746df7769b5755639aca7ae62881c1	.claude/skills/claim-task/references/waiting-for-input.md
-file	010e38062b4fc3c430b88e537c71f261547ea58c	.claude/skills/claim-task/task-queue
+file	b4daaa47233c27e71ef802ce64d355f05e27ebdd	.claude/skills/claim-task/references/selection.md
+file	b990f7f1361c341333694656789ee35e6c8c90db	.claude/skills/claim-task/references/waiting-for-input.md
+file	30e1c839f49491782ff2c01aa74d9a797284a08f	.claude/skills/claim-task/task-queue
 file	3d3e340f1ba0a83c9f41fc86c0b3c0aa41bf6fe1	.claude/skills/codebase-health/SKILL.md
 file	3ba496b4087208a831d7f0638404a3243e75fee9	.claude/skills/codebase-health/principles.md
-file	49ea177e4396ff9466716189765d59136917a394	.claude/skills/codex-queue/SKILL.md
-file	bdda79bddaa53e0d9b544781760276a06166fe92	.claude/skills/codex-queue/codex-tick.sh
-file	617b266d67322788c5a712452b7794145bd38741	.claude/skills/codex-queue/prepare-checks.py
+file	e10a789634f7bdd72e40d2110933f17a09319809	.claude/skills/codex-queue/SKILL.md
+file	fa173afcd05f7bb86e11e1e87ebdfeae64f0bd91	.claude/skills/codex-queue/codex-tick.sh
+file	c12ca3af5a092a76aa15c450f401097247fa3451	.claude/skills/codex-queue/prepare-checks.py
+file	84c87d2e5a0dc921d93ba207d15770790d7af19f	.claude/skills/codex-queue/references/staged-verification.md
 file	632eb7a52db7abf5251bbb842e717a8cf4d04795	.claude/skills/create-pr/SKILL.md
 file	99c35736e4330f65c1c1644abd99ad0ab60b4516	.claude/skills/create-pr/lib/restack-common.sh
 file	9da2e84336303315ea7399e8e8854ecd33d9497e	.claude/skills/create-pr/pr-stack-section
-file	ebe1e30b20b234298966fc4dbf08177fcdbec556	.claude/skills/deep-review-orchestrate/SKILL.md
+file	71c9760ccf9e0b05ad07ddb76774740a5610b94e	.claude/skills/deep-review-orchestrate/SKILL.md
 file	da77bb1b7ad3e6bfce5a600fd4b6c40f073f0d32	.claude/skills/deep-review-orchestrate/review-loop-state
-file	331d37ba413a5bfe6edbcc34c414e2edf3f42bcc	.claude/skills/deep-review/SKILL.md
-file	aee1d794a9c20d019af59370fe846f87c26545e2	.claude/skills/design-exploration/SKILL.md
+file	8ef4be3e9595937179bd135f09179b918d81ba94	.claude/skills/deep-review/SKILL.md
+file	21020eaa089b56a8a830c7e3898ac9128222af87	.claude/skills/design-exploration/SKILL.md
+file	feb01e69ab07759a5164633e9f2642c9ea8481f4	.claude/skills/interaction-quality/SKILL.md
 file	95d0dc44e9fab6ab69b17d8a380718606f3f2313	.claude/skills/pr-body-rules/SKILL.md
 file	db37391b9782384103cf72a83a6eec26350eb033	.claude/skills/pr-stack-content/SKILL.md
 file	fd0c3563ed08311d3c6b37bb8a4d720a28066dbe	.claude/skills/resolve-conflicts/SKILL.md
-file	118f638ee42673cfc4d6780d3b2fcd6a8ddcc40d	.claude/skills/review-end-decision/SKILL.md
-file	96add317d4253d7ef29b91a72282a8c2b2b51e69	.claude/skills/review-task-queue/SKILL.md
+file	77d59984283d8ee2891bf100d9bd8b1d43bd3a46	.claude/skills/review-end-decision/SKILL.md
+file	1c50012bd1ed89f02d29e5f5b5f12ab53a4e7c27	.claude/skills/review-task-queue/SKILL.md
 file	7d896d72487d1a408f1120384e28d9e790878a61	.claude/skills/rfc-review/SKILL.md
 file	81e700a71504421ca26a5ad0890d34ec4e978e44	.claude/skills/stacked-pr-rules/SKILL.md
-file	54ad5c52bb82fe8b392ea2be8e4450bc2782b59b	.claude/skills/steward-task-queue/SKILL.md
+file	06a25a246fe4c0dba2a488b17d8f5c46d081556c	.claude/skills/steward-task-queue/SKILL.md
 file	a44f3e022d629b2275c5f083dbc43a0a9c56b087	.claude/skills/steward-task-queue/linear-adapter
 file	66e962508ace66fc9adb0f7fd050d346881cccd9	.claude/skills/steward-task-queue/merge-check
 file	36bef9542e4ae61b30fbedc962df40dce694369d	.claude/skills/steward-task-queue/profile.schema.json
@@ -46,17 +48,17 @@ file	35a8f0ad262df07db001e4a1775e8d28e5ed4a7d	.claude/skills/steward-task-queue/
 file	5f34fb2d4afa4bdaffb8f5d7e06a83232291e3ae	.claude/skills/steward-task-queue/profiles/owners/jclaw-labs.json
 file	3b2db950c504db68b21728a3190dc70ce89e2574	.claude/skills/steward-task-queue/references/fetch.md
 file	1f752066a21f6bcbe7566c3acb9c154992656ece	.claude/skills/steward-task-queue/references/profile.md
-file	d5ca0bf88c508b58a7efd52aa5f02d803af43541	.claude/skills/steward-task-queue/report-main-failure
+file	4a748c325500ddc7646cc86310bf35230fb35375	.claude/skills/steward-task-queue/report-main-failure
 file	470d5771a54fa1866c4a49e30e71da060fa911b4	.claude/skills/steward-task-queue/resolve-profile
 file	3380c13b1f5b8e1873f97815839aed3a4c216499	.claude/skills/steward-task-queue/standing-rules/jclaw-labs--health-records.md
 file	327563051202f75a41f5ad223e680240ccd1fa05	.claude/skills/steward-task-queue/standing-rules/jclaw-labs--nugget-app.md
 file	f242c8ac8637ed636c5a5a615e6c680e4b1c4bcf	.claude/skills/steward-task-queue/validate-profile
 file	535ad6260b194e5c860f8bc55b837e97a89793ad	.claude/skills/steward-task-queue/validate-profile-schema
 file	78af2b25135a66467fc02cc4b978bfc3967563c7	.claude/skills/tidy-commits/SKILL.md
-file	9aad1a93cfa2c48349705c147e56b23353b6a105	.claude/skills/with-codex/SKILL.md
+file	4fd6e846c1d2190f32cb4e864f4313b8db7a1475	.claude/skills/with-codex/SKILL.md
 file	efea9c0c4d6068c7e3ffb2fe6c50012bae4b46e7	.claude/skills/with-codex/ccr-recovery.py
-file	fb54b45fc095a2d4d49b5519822b11d97dcb4ccd	.claude/skills/with-codex/codex-run.sh
-file	7281bc2845b280c6f6d874bcb87d2bdac8a3dfcd	.claude/skills/work-task-queue/SKILL.md
+file	21d7d17e7125fbc9bffe49958cd05efa96629df1	.claude/skills/with-codex/codex-run.sh
+file	6c5dcca3706f5e19587b603514a13f7ae3f7fe02	.claude/skills/work-task-queue/SKILL.md
 file	0ce9e61c1fdd01b81f3f858a46f35ce6cd62dfb1	.claude/skills/writing-style/SKILL.md
 file	20e192f01bce8c47d457eb702f9252114dc124cb	.claude/verify-toolkit
-file	115c444cfec825403c47450116094e491c65b93a	AGENTS.md
+file	05820c296f3b554c3aad8376980649b254de78b3	AGENTS.md

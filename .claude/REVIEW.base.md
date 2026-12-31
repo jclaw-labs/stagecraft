@@ -75,6 +75,9 @@ A description explains why the change is made, not a recap of the diff. A change
 **Screenshots are checked evidence**
 A UI change with no screenshots of the changed element, and no stated reason such as no visual delta, is a must finding. So is a screenshot set the repo's `REVIEW.md` calls for that is incomplete. List each screenshot in the review as viewed, with any finding.
 
+**Interactions are checked in motion**
+When the owner issue carries `Interaction: yes`, follow the `interaction-quality` skill (`skills/interaction-quality/SKILL.md` beside this source file, `.claude/skills/interaction-quality/SKILL.md` in a project). Open each filmstrip, compare the probe numbers with the issue's motion contract, and list both as viewed, with any finding. Where the project has no probe yet (nugget-app's is issue #1813), step through a simulator or browser recording frame by frame instead, and list the frames or timestamps examined and any measurement gaps. Stills alone are not motion evidence; missing evidence or a contract mismatch is a must finding. A PR that changes a gesture, animation or transition without the marker gets a `consider` asking for the marker and contract. After two review rounds with findings on how a Codex UI PR looks or feels, apply the skill's Mac Opus takeover.
+
 **Clean up what the change leaves dead; keep unrelated edits out**
 Ask for removal of anything the PR makes dead, and flag unrelated edits, stray files, and documentation churn the change doesn't need.
 

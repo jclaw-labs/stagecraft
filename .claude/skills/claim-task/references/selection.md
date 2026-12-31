@@ -2,6 +2,8 @@
 
 When the caller can list open PRs, set `open_prs` on every record, in-flight ones included and not only `Ready` ones, to the open PR numbers that implement that issue, matched the way `task-queue snapshot` matches them: a PR whose body has a closing keyword (`close`, `fix` or `resolve` in any tense or case) followed by `#n`, or whose head branch is `claude/issue-<n>` or `claude/work-issue-<n>`, alone or followed by `-` and a suffix. `next` then sorts a `Ready` issue with an open PR after every `Ready` issue without one, tells the worker to adopt or verify that PR rather than implement again, and warns about it as a stewardship finding. An in-flight record's `open_prs` is what keeps a second worker off a branch it already holds, so filling only the `Ready` records misses that hold. A record without the field is read as having no open PR, exactly as before the field existed. `task-queue snapshot` below fills it from the PRs it maps.
 
+When you normalize by hand, set `capped_closes` on each `Ready` record to what `task-queue capped-closes` counts under GitHub, or, under Linear, to the distinct PRs in `<!-- capped-close:<pr> -->` lines newer than the last `Answered:` or Steward `Respecified:` comment. Two or more make the record ineligible. An omitted field reads as none, so leaving it out skips that check.
+
 For review selection, derive `stack_ancestors` from the complete live PR graph and owner
 mappings. It contains every open owner issue below that issue in its stack, bottom-first or in
 any other stable order. Every `Needs review` record must carry the field. Use `[]` only when the

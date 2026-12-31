@@ -15,11 +15,6 @@ mkdir -p "$H/logs"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$(dirname "$(realpath "$0")")/../with-codex/codex-run.sh"
 PREPARE="$(dirname "$(realpath "$0")")/prepare-checks.py"
-if ! command -v ccr >/dev/null; then
-  NVM_BIN="$(printf '%s\n' "$HOME"/.nvm/versions/node/*/bin | sort -V \
-    | while read -r d; do [ -x "$d/ccr" ] && echo "$d"; done | tail -1)"
-  [ -n "$NVM_BIN" ] && export PATH="$NVM_BIN:$PATH"
-fi
 export CODEX_RUN_LOG_DIR="$H/logs" CODEX_RUN_WRITABLE_ROOTS="$HOME/.platformio"
 export CODEX_RUN_MODEL="${CODEX_QUEUE_MODEL:-gpt-6.1-sol}"
 export CODEX_QUEUE_MODEL="$CODEX_RUN_MODEL" CODEX_QUEUE_ENVIRONMENT="local"

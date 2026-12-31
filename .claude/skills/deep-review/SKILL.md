@@ -38,6 +38,31 @@ baseline. When you mutate code to show a test can't fail, diff the tree to confi
 a positive control, and restore the tree afterwards, even when tests fail. Run a suggested fix before you
 write it down, or label it unverified. If timing is too noisy to quote, count the work instead.
 
+## Repository-required simulator evidence
+
+Apply this rule only where the repository's own base `AGENTS.md`/`REVIEW.md`, or a convention
+they link, already require simulator screenshots of UI changes (currently nugget-app). Other
+repositories gain no new screenshot or base-capture requirement. For a UI change, open the PR
+body's labeled light and dark simulator screenshots of the changed element, including the states
+the repo requires, subject to the exceptions its rules state. Missing, stale or unopened evidence
+prevents a clean stop. A capture is stale only when a commit after the one it was taken on could
+change what the captured screen shows; name that commit. A justified
+`No screenshots — <reason>` is only for a change with no visual delta, not a UI evidence waiver.
+
+When any supplied or captured image shows a visible problem, capture the same screen on the
+PR's exact base in the same review round before attributing it. Match simulator/device, OS,
+appearance, text size, data and interaction state; label both captures with their revisions
+and conditions. Use a disposable checkout for the base, never switch or alter a live checkout.
+Where this runtime cannot capture, request a matching head/base pair in this round from the
+launching thread, if there is one. Record unavailable or inconclusive comparisons under **Couldn't verify** and keep
+the review unclean; inability to establish causation is not a reason to dismiss the defect.
+
+If the base is clean, report a must-address defect on the PR with the comparison. If the base
+has the same defect, search existing issues and PRs, then file a tracker issue under
+`address-deep-review`'s follow-up policy (or add a second sighting to a match) and link it before merge; do not silently drop it or block on fixing an
+unrelated pre-existing defect. In `--return-only` mode, return the evidence and follow-up text
+to the caller, which must record and link the issue before merge; do not write it yourself.
+
 ## `--return-only`
 
 Skip the authorship check, the marker, and every comment write. Return the full report with the exact base,

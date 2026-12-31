@@ -24,6 +24,7 @@ task-queue settle --scenario <file> [--json]
 task-queue validate-session --session <identity>
 task-queue comment-prefix --profile <file>
 task-queue snapshot --profile <file> [--out <file>]
+task-queue capped-closes <issue> --profile <file> [--json]
 task-queue claim <issue> --profile <file> --session <identity> [--review] [--resume] [--out <file>]
 task-queue handoff <issue> --pr <number>... --profile <file> --session <identity> --note-file <file> [--touches <paths>] [--out <file>]
 
@@ -45,6 +46,14 @@ then issue-fields from the checkout holding it (bin/), then PATH.
             eligible ones that are not are listed under unclaimable_ready.
             Review selection is not covered: it needs stack_ancestors,
             implementation_authors and runtime_target.
+  capped-closes
+            Prints the issue's PRs that a review closed at its round cap since
+            the last recorded answer, read from its comments: each distinct
+            "<!-- capped-close:<pr> -->" line newer than the last comment that
+            opens with "Answered:", or with "Respecified:" and ends that line
+            with "(Steward)". Only an owner, member or collaborator's comment
+            counts as an answer. snapshot puts the same list in each replayed
+            record's capped_closes, and claim refuses a Ready issue with two.
   claim     Requires Queue Ready (Needs review with --review) and a claimable
             replay, then posts the marker, writes Queue, posts claim-set and
             the Claim projection, re-reads, settles, converges Claim to the
@@ -94,6 +103,7 @@ Input is a JSON array, from --issues, from TASK_QUEUE_ISSUES_FILE, or on stdin:
      "normalization_error": null,
      "touches":  ["apps/web/src/app/page.tsx"],
      "open_prs": [472],
+     "capped_closes": [92],
      "context_only": false }]
 
 The keys map to issue fields: queue is Queue, blocked_by is "Blocked by issue",
@@ -188,6 +198,12 @@ branch; two Ready records that share a PR stay both pickable until one is
 claimed. So in-flight records' open_prs matter too, and the caller fills them
 for every record, not only Ready ones. Otherwise the field is Ready-only: review
 selection reads Needs review and later records as before.
+
+capped_closes lists the issue's PRs that a review closed at its round cap with
+no answer recorded since, as the capped-closes command counts them. It is
+optional and Ready-only. Two or more make the issue ineligible, and the reason
+names the PRs: attempts that keep failing the same review need a decision, not
+another worker (health-records #13 took seven).
 
 With --queue "Needs review", --prefer may name the next owner in a stack already
 being reviewed. A fully eligible preferred record comes first even when another
@@ -314,9 +330,9 @@ except (json.JSONDecodeError, UnicodeDecodeError):
 
 cmd="${1:-}"; shift 2>/dev/null || true
 case "$cmd" in
-  next|why|settle|validate-session|comment-prefix|snapshot|claim|handoff) ;;
+  next|why|settle|validate-session|comment-prefix|snapshot|capped-closes|claim|handoff) ;;
   -h|--help|"") usage; exit 0 ;;
-  *) die "unknown command: $cmd (expected next, why, settle, validate-session, comment-prefix, snapshot, claim, or handoff)" ;;
+  *) die "unknown command: $cmd (expected next, why, settle, validate-session, comment-prefix, snapshot, capped-closes, claim, or handoff)" ;;
 esac
 
 if [ "$cmd" = comment-prefix ]; then
@@ -515,6 +531,25 @@ replay_issue() {
   : >"$scratch/replay-error"
 }
 
+# PRs a review closed at its cap since the last recorded answer, as a JSON
+# array, from the comments fetch_comments last read.
+capped_closes() {
+  jq -cs '
+    add // [] | sort_by(.created_at, .id)
+    | reduce .[] as $c ([];
+        ($c.body // "" | gsub("\r"; "")) as $body
+        | ($body | sub("^(?:\\s*<!--(?:[^-]|-[^-])*-->|\\s*<sub>)*\\s*(?:\\[[^\\]\n]+\\]\\s*)?\\**"; "")
+           | split("\n")[0] // "") as $first
+        | if (["OWNER", "MEMBER", "COLLABORATOR"] | index($c.author_association // "")) != null
+             and ($first | test("^Answered:\\**\\s*\\S")
+                           or test("^Respecified:\\**\\s*\\S.*\\(Steward\\)\\**\\s*$"))
+          then []
+          else . + [$body | split("\n")[]
+                    | capture("^<!-- capped-close:(?<n>[1-9][0-9]*) -->\\s*$") | .n | tonumber]
+          end)
+    | unique' "$scratch/pages"
+}
+
 replay_error() {
   tr '\n' ' ' <"$scratch/replay-error" | sed 's/^claim-replay: //; s/ *$//'
 }
@@ -544,7 +579,7 @@ pr_owners_jq='
 
 # --- snapshot -----------------------------------------------------------------
 cmd_snapshot() {
-  local out_given="" n state projection rc
+  local out_given="" n state projection capped rc
   profile=""
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -610,10 +645,11 @@ cmd_snapshot() {
       *) continue ;;
     esac
     if replay_issue "$n" "$state" "$projection" "$scratch/replay-$n.json"; then
-      jq --arg n "$n" --arg s "$state" --slurpfile r "$scratch/replay-$n.json" \
+      capped="$(capped_closes)" || die "cannot count the capped closes of #$n"
+      jq --argjson capped "$capped" --arg n "$n" --arg s "$state" --slurpfile r "$scratch/replay-$n.json" \
         '. + {($n): ($r[0] | {queue_state: $s, claim, generation: (.generation.id // null),
                               transition, projection, recovery: (.recovery // null),
-                              error: null})}' \
+                              capped_closes: $capped, error: null})}' \
         "$scratch/replays.json" >"$scratch/replays.next"
     else
       jq --arg n "$n" --arg s "$state" --arg e "$(replay_error)" \
@@ -630,7 +666,7 @@ cmd_snapshot() {
           | $i + {open_prs: [$prs[0][] | select(.owners | index($i.number)) | .number]}
           | if $rep == null then .
             elif $rep.error != null then . + {normalization_error: "claim replay failed: \($rep.error)"}
-            else . + {claim: ($rep.claim.value // null)} end)' \
+            else . + {claim: ($rep.claim.value // null), capped_closes: $rep.capped_closes} end)' \
     "$scratch/fields.json" >"$scratch/issues.json"
 
   rc=0
@@ -670,6 +706,32 @@ cmd_snapshot() {
       + (if (.unclaimable_ready | length) > 0
          then ", \(.unclaimable_ready | length) eligible but not claimable" else "" end)
       + "; snapshot \($out)"' "$out"
+}
+
+# --- capped-closes ------------------------------------------------------------
+cmd_capped_closes() {
+  local as_json=0 capped
+  issue=""; profile=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --profile) [ $# -ge 2 ] || die "--profile needs a value"; profile="$2"; shift 2 ;;
+      --json) as_json=1; shift ;;
+      -h|--help) usage; exit 0 ;;
+      -*) die "unknown flag: $1" ;;
+      *) [ -z "$issue" ] || die "unexpected argument: $1"; issue="$1"; shift ;;
+    esac
+  done
+  case "$issue" in ""|*[!0-9]*|0*) die "capped-closes needs a positive issue number" ;; esac
+  gh_setup "$profile"
+  fetch_comments "$issue" "" "$scratch/comments-$issue.json" || die "cannot read the comments of #$issue"
+  capped="$(capped_closes)" || die "cannot count the capped closes of #$issue"
+  if [ "$as_json" = 1 ]; then
+    printf '%s\n' "$capped"
+  else
+    jq -r --arg n "$issue" '
+      "#\($n) capped closes since the last answer: \(length)"
+      + (if length > 0 then " (\(map("PR #\(.)") | join(", ")))" else "" end)' <<<"$capped"
+  fi
 }
 
 # --- claim --------------------------------------------------------------------
@@ -836,6 +898,16 @@ cmd_claim() {
       claim_result "$out" not-claimable "$why"
       printf 'not claimable #%s: %s; details %s\n' "$issue" "$why" "$out"
       exit 3
+    fi
+    if [ "$review" = 0 ]; then
+      local capped
+      capped="$(capped_closes)" || die "cannot count the capped closes of #$issue"
+      if [ "$(jq length <<<"$capped")" -ge 2 ]; then
+        capped="reviews closed $(jq -r 'map("PR #\(.)") | join(", ")' <<<"$capped") at the round cap with no answer recorded since"
+        claim_result "$out" not-claimable "$capped"
+        printf 'not claimable #%s: %s; details %s\n' "$issue" "$capped" "$out"
+        exit 3
+      fi
     fi
     generation="$(jq -r '.generation.id' "$scratch/unheld.json")"
     ref="claude/$kind-$issue-$generation"
@@ -1007,6 +1079,7 @@ cmd_handoff() {
 
 case "$cmd" in
   snapshot) { set +x; } 2>/dev/null; cmd_snapshot "$@"; exit 0 ;;
+  capped-closes) { set +x; } 2>/dev/null; cmd_capped_closes "$@"; exit 0 ;;
   claim)    { set +x; } 2>/dev/null; cmd_claim "$@"; exit 0 ;;
   handoff)  { set +x; } 2>/dev/null; cmd_handoff "$@"; exit 0 ;;
 esac
@@ -1319,6 +1392,13 @@ problems="$(printf '%s' "$input" | jq -r \
              | any((type != "number") or . <= 0 or (floor != .)))
          or ((.open_prs | unique | length) != (.open_prs | length))
        then "\(ref): open_prs must be an array of unique positive pull request numbers"
+       else empty end),
+      (if .capped_closes == null then empty
+       elif (.capped_closes | type) != "array"
+         or (.capped_closes
+             | any((type != "number") or . <= 0 or (floor != .)))
+         or ((.capped_closes | unique | length) != (.capped_closes | length))
+       then "\(ref): capped_closes must be an array of unique positive pull request numbers"
        else empty end)
   ]
   + ([.[].number | select(type == "number")] | group_by(.)
@@ -1421,6 +1501,7 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
       _stack_ancestry_present: has("stack_ancestors"),
       _stack_ancestors: (.stack_ancestors // []),
       _open_prs: (.open_prs // []),
+      _capped_closes: (.capped_closes // []),
       _implementation_authors_present: has("implementation_authors"),
       _implementation_authors: (.implementation_authors // []),
       _review_fields_present: has("implementation_authors"),
@@ -1450,6 +1531,8 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
       _unknown_priority: (._priority != null
                           and ($rank_of[._priority | ascii_downcase] == null)),
       _ready_with_pr: (._canon_queue == "Ready" and (._open_prs | length) > 0),
+      _capped_out: ($select_state == "Ready" and ._canon_queue == "Ready"
+                    and (._capped_closes | length) >= 2),
       _holds_files: (._canon_queue as $q
                      | $q == null or ($inflight | index($q)) != null)
     })
@@ -1501,6 +1584,7 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
           priority: $i._priority,
           order:    $i._order,
           eligible: (($i._context_only | not) and ($i._normalization_error == null)
+                     and ($i._capped_out | not)
                      and ($i._canon_queue == $select_state) and ($still_open | length) == 0
                      and ($select_state != "Needs review" or $i._stack_ancestry_present)
                      and ($select_state != "Needs review" or ($i._review_fields_present and ($i._review_excluded | not)))
@@ -1560,6 +1644,9 @@ verdict="$(printf '%s' "$input" | jq --argjson want "${target:-0}" \
              then [if $i._runtime_target == "both"
                    then "runtime target both needs cloud and local checks, which one \($runtime) reviewer cannot cover"
                    else "runtime target \($i._runtime_target) needs a \($i._runtime_target) reviewer, not \($runtime)" end]
+             else [] end)
+          + (if $i._capped_out
+             then ["reviews closed \($i._capped_closes | map("PR #\(.)") | join(", ")) at the round cap with no answer recorded since; it needs a decision, not another attempt"]
              else [] end)
           + (.blocked_by_open | map("blocked by #\(.), still open"))
           + (.stack_ancestors_open | map("waiting for stack ancestor #\(.), still open"))

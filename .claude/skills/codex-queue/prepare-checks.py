@@ -91,7 +91,7 @@ def prepare(root, state, config_file):
     if dependencies is not None:
         inputs = json.dumps(dependencies["lockfiles"])
         print("- Dependencies are installed for the contents these files had when this run started: %s. Do not install packages inside the sandbox." % inputs)
-        print("- If you change any of those files, or check out a branch where they differ, the installed dependencies are stale and sandbox check results do not count. Implementation workers then push the draft PR, keep In progress and Claim, exit before Needs review, and record a Verification hold: comment naming dependency preparation and the tiers it leaves unverified. Reviewers treat those tiers as unverified and record the gap.")
+        print("- If you change any of those files after this preparation, or check out a branch where they differ, the installed dependencies are stale and sandbox check results do not count. Implementation workers then push the draft PR, keep In progress and Claim, exit before Needs review, and record a Verification hold: comment naming dependency preparation and the tiers it leaves unverified. Reviewers treat those tiers as unverified and record the gap.")
     print("- Compare the complete PR diff against each tier's paths (repository-relative glob patterns). Run every applicable sandbox tier, plus repository-required checks. If no tier covers the diff, including docs/rules-only work outside those paths, no tier hold is needed. Do not skip a tier that explicitly covers docs or rules.")
     for check in checks:
         print("- Check tier %s: %s; covered paths: %s; %s." % (

@@ -268,6 +268,19 @@ An item may enter or remain Ready only when all five checks pass:
 4. The benefit justifies implementation and maintenance cost.
 5. Acceptance and verification criteria are concrete and credible.
 
+**Interaction work.** When an issue touches a gesture, animation or transition, follow
+[`interaction-quality`](../interaction-quality/SKILL.md): put `Interaction: yes` on its own
+line in the issue body and require its filled-in motion contract before moving to `Ready`.
+Route a new gesture or animation to one Mac Claude Opus session by putting `Builder: Mac Opus`
+on its own line in the body before `Ready`: that line is what workers check. Ready audits apply
+the same gate and add a missing marker or builder line to an issue that is already `Ready`.
+Keep the cap of two such issues a week here. Count each owner issue once across the `Ready`
+issues with that line and no build start line, and the builds started in the last seven days,
+as `interaction-quality` counts them; leave a new one in `Triage` when the count reaches two.
+A started issue returning to `Ready` reserves no additional slot and can resume even at the cap.
+Existing interaction tweaks and other UI work stay on Codex unless the two-failed-visual-reviews
+fallback applies.
+
 **Review follow-up batches.** During new triage and Ready audits, read `Root PR: #N` and
 `Generation: k` from review follow-up issue bodies. Generation 3 or more is a steward batch,
 not an automatic next link in the chain. Use the root's single item marked
@@ -299,12 +312,31 @@ gets a fresh test against live state:
   its Queue). The blocker's change may have fixed it, made it a duplicate, or changed what it
   should ask for, so test it before it counts toward Effective Ready.
 
+**Repeated capped closes.** On every tick, and before any move into `Ready`, run
+`<claim-task-skill-dir>/task-queue capped-closes <issue> --profile <profile>` on each issue whose
+review closed a PR at its cap; `task-queue snapshot` also lists them as `capped_closes`. An issue
+with two or more is never moved to `Ready`, and one found there goes to `Waiting for input` with a
+`Needs a person:` comment that asks the one rule the attempts disagreed on, with options.
+`task-queue` won't offer it to a worker until one of these is recorded after the last close:
+
+- **An answer.** Post the `Answered: <one-line summary> (Jackson, in thread)` line from section 7,
+  even when Jackson answered on the issue itself (then link that comment): the count reads only
+  that line, because agent comments don't always carry a prefix.
+- **A Steward spec that says what changed,** when the disagreement turns out to need no decision:
+  a comment whose first line is `<prefix> Respecified: <what changed since the last attempt>
+  (Steward)`, followed by the settled rule and its acceptance criteria. It resets the count only.
+  It never releases a `Needs a person:` hold, so don't use it while one is unanswered.
+
 An item that passes on new triage is also rated under **Fable planning pass**, and a flagged one
 waits there before `Ready`.
 
 **Repeated Main checks failures.** Triage an open `main-red` item before other work.
 The workflow's `report-main-failure` reporter extracts suite names from `FAIL <suite>` lines
-with optional `(95.23s)` timings, ignoring durations and zone/command headers. Local-config's
+with optional `(95.23s)` timings, and from `<command> (exit N)` lines with a nonzero status, with
+or without `FAIL`. Names may contain spaces, and durations, exit statuses and zone/command headers
+are ignored. When a script fails without writing a report, the workflow records
+`scripts/check-main.sh` itself as the failed suite. That name says only that the script reported
+nothing, so read both runs' logs before treating its streak as one regression. Local-config's
 `scripts/check-main.sh` preserves the test dispatcher's output and turns its GitHub-format
 `::group::FAIL tests/<name>.test.sh` records (including assertion-summary failure suffixes) into
 `FAIL tests/<name>.test.sh` report lines. Different failing test files are different suites.
@@ -318,9 +350,9 @@ there is no separate check-main script template here.
 
 The reporter records each run, attempt and first failing commit in a `main-checks:v1` marker.
 It compares against the preceding non-cancelled completed run of the same workflow and branch:
-cancel-in-progress cancellations are skipped, while success and failures with no suite report
-break continuity. Closing the failure issue does not: with none open, the reporter reads the
-newest one closed since that run. If it can't read this history, it still posts the plain failure,
+cancel-in-progress cancellations are skipped, while success and failures whose report
+names no suite break continuity. Closing the failure issue does not: with none open, the reporter
+reads the newest one closed since that run. If it can't read this history, it still posts the plain failure,
 then fails the step. The streak then restarts at that failure or the next one, so the commit a
 later report names can be too late. Two failures of different suites and a single failure do not
 qualify. A repeated suite adds a human-readable first-failing-commit and associated PR line,
@@ -444,8 +476,11 @@ Everything from `In progress` through `Ready to merge` holds its touched files. 
 
 The steward may set a review's tier by posting `Review tier: <glance|light|full> (<reason>)` on the
 owner issue, before the claim or during it. Raise a tier that doesn't fit; lower one only on
-Jackson's word. When you raise the tier of a `Ready to merge` item, return it to `Needs review`
-through a fresh generation, since its review no longer covers the head at the tier it needs.
+Jackson's word. Add `, full evidence` after the tier, as in `Review tier: light, full evidence
+(<reason>)`, to keep runtime evidence on a light review that would otherwise run read-only; adding
+`, read-only` needs Jackson's word. When you raise the tier of a `Ready to merge` item, return it to
+`Needs review` through a fresh generation, since its review no longer covers the head at the tier it
+needs.
 
 Reconcile merged changes before refill. For one owner with several PRs, keep the owner open and
 derive `Touches` from remaining unmerged work; close it only after the final PR merges. For an
@@ -741,7 +776,7 @@ healthy log can sit beside a queue nobody dispatches. Check it the way you can:
   names it; otherwise it prints one line per role, as `<name> (OWNER/REPO): enabled, max N`. A
   role that is `disabled` or `max 0` was throttled on purpose: mention it, but don't call it a
   fault. It exits 4 and prints an `untrusted:` line when Claude Code has no trust recorded for the
-  clone or a folder above it, so `claude --bg` will refuse to start there; report that line, whose
+  clone itself (trust on a folder above it doesn't count), so `claude --bg` will refuse to start there; report that line, whose
   command Jackson runs himself. Never accept or record trust on his behalf, by any route. A
   `trust: unknown` line means it couldn't read Claude Code's config, so trust wasn't checked: say so.
 - **From the cloud**, the health issue's status block answers the same way: its role lines, an
@@ -769,8 +804,9 @@ session running there, add the repository yourself, once:
    another repository's), the checks this repository runs, and nothing specific to the other one.
    Set up each of those homes as codex-queue's one-time setup describes (a clone with its git dir
    outside the work tree); `codex-tick` refuses a home that is missing.
-3. `git clone https://github.com/OWNER/REPO.git ~/src/queue-dispatch/REPO`, which the one-time
-   trust on `~/src/queue-dispatch` covers.
+3. `git clone https://github.com/OWNER/REPO.git ~/src/queue-dispatch/REPO`. Jackson then runs
+   `claude` in it once himself to accept the trust prompt; trust on `~/src/queue-dispatch` doesn't
+   cover it.
 4. Run `queue-dispatch status --repo OWNER/REPO` again and report its output and the roles you
    added. An `untrusted:` line goes to Jackson as above.
 
@@ -972,6 +1008,7 @@ Before completing a tick, confirm:
   any route (new triage, a returning umbrella owner, or a cleared blocker); a failing item was
   narrowed, routed to `Waiting for input`, or closed; supply counts did not create or promote
   weak work.
+- No issue with two capped closes since its last recorded answer is in `Ready`.
 - Every held item with activity in any observable source within two hours was preserved; every
   item beyond two hours with no observable activity was released through the correct fresh
   unheld generation, except a Claim under an unanswered `Needs a person:` comment, which was kept.
