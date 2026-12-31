@@ -57,7 +57,8 @@ Where this runtime cannot capture, request a matching head/base pair in this rou
 launching thread, if there is one. Record unavailable or inconclusive comparisons under **Couldn't verify** and keep
 the review unclean; inability to establish causation is not a reason to dismiss the defect.
 
-If the base is clean, report a must-address defect on the PR with the comparison. If the base
+A `## Review scope` section in the repo's `REVIEW.md` limits what may be must-address and what may
+be filed, as `address-deep-review` says. If the base is clean, report a must-address defect on the PR with the comparison. If the base
 has the same defect, search existing issues and PRs, then file a tracker issue under
 `address-deep-review`'s follow-up policy (or add a second sighting to a match) and link it before merge; do not silently drop it or block on fixing an
 unrelated pre-existing defect. In `--return-only` mode, return the evidence and follow-up text
