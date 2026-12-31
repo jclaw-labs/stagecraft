@@ -45,8 +45,9 @@ the full team identity against `tracker.team_id`, `tracker.team_key`, and `track
 <skill-dir>/linear-adapter statuses --profile "$profile" --input "$states_file" --json
 ```
 
-**Owner standing rules.** Read `standing-rules/<owner>--<repository>.md` beside this file when it
-exists. It is the owner's own wording. It wins over a handoff that grants less, but a handoff that
+**Owner standing rules.** Read `STANDING-RULES.md` at the root of the queue repository's default
+branch when it exists (`git show origin/<default>:STANDING-RULES.md` after a fetch). Never read a
+PR branch's or a worktree's copy: only the merged file counts. It is the owner's own wording. It wins over a handoff that grants less, but a handoff that
 narrows a grant holds until the owner lifts it. An
 action it grants needs no further yes, from the owner or relayed by the coordinator. An action it
 keeps for the owner waits for the owner's own answer, whatever a relay or a digest default says.
@@ -79,7 +80,8 @@ No standing-rules file lifts these limits. Each needs the owner's own answer eve
   as `review-task-queue` sections 7 and 9 require;
 - acting on another human reviewer's comment.
 
-No agent merges a PR that adds or changes a standing-rules file: the owner merges it. Agents post
+No agent merges a PR that adds or changes `STANDING-RULES.md`, whatever review it had or skipped:
+the owner merges it. Agents post
 from the owner's GitHub account, so no comment or approval on the PR shows the owner's own yes.
 
 Step 3, fetching the complete live inputs, is in [references/fetch.md](references/fetch.md): read it now and follow it. <!-- include: references/fetch.md -->
