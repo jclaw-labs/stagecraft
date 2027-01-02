@@ -1,8 +1,8 @@
 # Managed by local-config bin/sync-project -- do not edit by hand.
 # Every path below is a vendored copy. Edit the source in local-config,
 # not here; the next sync overwrites whatever it finds.
-source	https://github.com/jclaw-labs/local-config.git
-commit	2b9a7afc9a3ef5afe37d6858cddfefe699da3ed2
+source	https://github.com/jclaw-labs/local-config
+commit	d6d29b79c495cd86f7e586b8f718ef61f357509d
 file	b3470c4661cb9978f34eef28bbe4907ce78823ee	.claude/REVIEW.base.md
 file	7f06d0f68b26c6d7f86b1bf7dd3e25afd18e24ba	.claude/hooks/filter-test-output.sh
 file	e5d863c78a38f9da3cc63c210d1a177da50b48c5	.claude/skills/address-deep-review/SKILL.md
@@ -59,4 +59,4 @@ file	21d7d17e7125fbc9bffe49958cd05efa96629df1	.claude/skills/with-codex/codex-ru
 file	6c5dcca3706f5e19587b603514a13f7ae3f7fe02	.claude/skills/work-task-queue/SKILL.md
 file	0ce9e61c1fdd01b81f3f858a46f35ce6cd62dfb1	.claude/skills/writing-style/SKILL.md
 file	20e192f01bce8c47d457eb702f9252114dc124cb	.claude/verify-toolkit
-file	05820c296f3b554c3aad8376980649b254de78b3	AGENTS.md
+file	473b49c09984841342bc51f6355cbe958c3ffaba	AGENTS.md
