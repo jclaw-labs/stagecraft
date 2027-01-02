@@ -28,6 +28,10 @@ Use Opus for every model you choose: subagents, workers, reviewers, background o
 
 When you explain or ask, give me something to see or click: a diagram, table, chart or mockup, and a question card with options rather than a prose question. Link every issue, PR or thread you mention.
 
+## Research
+
+When researching, stay unbiased. Use neutral search terms that don't assume an answer, look for evidence on both sides, and say when the evidence is mixed or weak.
+
 ## Git and pull requests
 
 When you change files, commit, push, and open a PR, or add a new commit to the existing PR. Exceptions are an explicit instruction not to ship, no changes to ship, secrets or credentials, or a repository I have not asked you to work in. Use the `create-pr` skill whenever you create or revise a PR. Give me the PR URL when done.
@@ -54,7 +58,7 @@ For a GitHub finding, a checked box means decided, including a decline, deferral
 
 ## Evidence and code
 
-For every check reported in a PR body, paste the exact command, its exit status, and the real output tail that shows the result; name the head SHA it ran on. Before posting commands or output, replace secrets and personal data with a marked `[redacted]`. Claim a pass only when you saw that output in this session at the PR's current head. Include failed and skipped checks, with failure output or an explicit not-run status and reason; never invent output for a skipped check. Collapse long output in `<details>`. Follow `check-evidence` when creating or editing bodies. Reviewers treat claims without pasted output, or from an older head, as unverified.
+For every check reported in a PR body, paste the exact command, its exit status, and the real output tail that shows the result; name the head SHA it ran on. Before posting commands or output, replace secrets and personal data with a marked `[redacted]`. Claim a pass only when you saw that output in this session at the PR's current head. Follow `check-evidence` when creating or editing bodies. Reviewers treat claims without pasted output, or from an older head, as unverified.
 
 Every visible UI change needs screenshots that show the changed element in the PR body: before/after for changed UI, after for new UI. Use the deploy preview and `capture-pr-screenshots` where available. If there is no preview, tell me and label screenshots from a local production build; Substack is the exception, where local capture is normal and needs no warning. For a change with no visual delta, state `No screenshots — <reason>` in the body. Before review, whoever took the screenshots opens each one beside the base's and writes one line under it: what it shows and anything off. Fix problems before review. A reviewer opens every screenshot and lists each as viewed with any finding. A review of a UI change without that list is incomplete. When a change you made is running on a local dev server, end that turn with a link to the page that shows it and the user it's signed in as, and leave the server running.
 
